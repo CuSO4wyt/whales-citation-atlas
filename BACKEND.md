@@ -7,7 +7,7 @@ Use Python 3.11 or later, Node 20.19+ or 22.12+, a local Chrome/Chromium install
 python3 -m backend.server
 ```
 
-Open http://127.0.0.1:8765. Use `--port` and `--state` to choose another port or a separate run directory. Set `ATLAS_CHROME` to the Chromium executable if installed outside a standard path. `ATLAS_MODEL` overrides the default model, `gpt-6.2-sol`, for all Codex roles. For Claude Code the same variable overrides its local model setting. Use a model provided by the signed-in account. The current CLI must support `codex exec --ephemeral --ignore-user-config`. Dependencies for the web renderer and browser verifier are locked in `web/package-lock.json`. Python uses only its standard library.
+Open http://127.0.0.1:8765. Use `--port` and `--state` to choose another port or a separate run directory. Set `ATLAS_CHROME` to the Chromium executable if installed outside a standard path. `ATLAS_MODEL` overrides the default model, `gpt-6.2-sol`, for all Codex roles. For Claude Code the same variable overrides its local model setting. Use a model provided by the signed-in account. Analyst and coordinator calls default to 180 seconds, view generation to 420 seconds, and the entire request to 1,200 seconds. Override these with `ATLAS_MODEL_TIMEOUT`, `ATLAS_VIEW_TIMEOUT` and `ATLAS_RUN_TIMEOUT` respectively. Both CLIs are requested to use low reasoning effort. The current CLI must support `codex exec --ephemeral --ignore-user-config`. Dependencies for the web renderer and browser verifier are locked in `web/package-lock.json`. Python uses only its standard library.
 
 ## From a question to an inspected result
 
@@ -35,4 +35,4 @@ The service loads saved examples from `examples/runs/` and private local history
 python3 -m unittest backend.test_harness
 ```
 
-These checks compare seed counts and citation direction with the original snapshot, verify the SQL execution boundary, and verify recovery of interrupted sessions. They do not call the model.
+These checks compare seed counts and citation direction with the original snapshot, verify the SQL execution boundary, and verify recovery of interrupted sessions. A loopback HTTP regression also submits a failing follow-up with an unavailable provider, repeats the same request ID and confirms the previous SQL, data and chart remain retrievable after restart. The tests do not call the model.

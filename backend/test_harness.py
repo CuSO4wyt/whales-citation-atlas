@@ -1,11 +1,16 @@
 import csv
 import json
 import tempfile
+import threading
+import time
 import unittest
+from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
+from urllib.request import Request, urlopen
 
 from . import data
-from .server import Store
+from .server import Handler, Store
 
 
 class HarnessTests(unittest.TestCase):
@@ -42,6 +47,63 @@ class HarnessTests(unittest.TestCase):
             self.assertEqual(
                 [r["status"] for r in reloaded.list("history")], ["succeeded", "failed"]
             )
+
+    def test_failed_followup_keeps_previous_chart_and_request_id(self):
+        """Exercise the real HTTP and job paths with a deliberately unavailable provider."""
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch.dict("os.environ", {"ATLAS_PROVIDER": "unconfigured"}),
+        ):
+            state = Path(temp)
+            initial = {
+                "run_id": "prior",
+                "thread_id": "test-history",
+                "created_at": "2020",
+                "status": "succeeded",
+                "question": "How many?",
+                "datasets": {"counts": [{"n": 3}]},
+                "queries": {"counts": "SELECT 3 AS n"},
+                "source": "function render(root,datasets){root.textContent=datasets.counts[0].n}",
+            }
+            with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as http:
+                http.store = Store(state / "runs")
+                http.store.save(initial)
+                http.db = data.prepare(state)
+                base = f"http://127.0.0.1:{http.server_port}"
+                http.preview_url = base + "/preview.html"
+                threading.Thread(target=http.serve_forever, daemon=True).start()
+
+                def read(path, body=None):
+                    request = Request(
+                        base + path,
+                        headers={"Content-Type": "application/json"},
+                        data=json.dumps(body).encode() if body else None,
+                    )
+                    with urlopen(request, timeout=3) as response:
+                        return json.load(response)
+
+                try:
+                    route = "/api/threads/test-history/runs"
+                    request = {
+                        "question": "Change the label",
+                        "request_id": "one-submit",
+                    }
+                    rid = read(route, request)["run_id"]
+                    self.assertEqual(read(route, request)["run_id"], rid)
+                    for _ in range(50):
+                        failed = read("/api/runs/" + rid)
+                        if failed["status"] == "failed":
+                            break
+                        time.sleep(0.02)
+                    self.assertEqual(failed["status"], "failed")
+                    self.assertIn("ATLAS_PROVIDER", failed["error"])
+                    self.assertEqual(failed["parent_run_id"], "prior")
+                    self.assertEqual(read(route, request)["run_id"], rid)
+                    self.assertEqual(len(read(route)["runs"]), 2)
+                    self.assertEqual(read("/api/runs/prior"), initial)
+                    self.assertEqual(Store(state / "runs").rows["prior"], initial)
+                finally:
+                    http.shutdown()
 
 
 if __name__ == "__main__":

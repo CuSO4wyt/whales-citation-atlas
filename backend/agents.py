@@ -32,7 +32,7 @@ def decode(text):
     return result
 
 
-def ask(role, prompt, payload, remaining):
+def ask(role, prompt, payload, timeout):
     instruction = (
         "You are the " + role + " in Research Atlas. Return one JSON object. "
         "No Markdown, shell, file discovery or other external tools. The host executes the JSON action. "
@@ -55,6 +55,8 @@ def ask(role, prompt, payload, remaining):
                 "json",
                 "--max-turns",
                 "1",
+                "--effort",
+                "low",
                 "--settings",
                 '{"disableAllHooks":true}',
                 "--system-prompt",
@@ -68,7 +70,7 @@ def ask(role, prompt, payload, remaining):
                 cwd=scratch,
                 text=True,
                 capture_output=True,
-                timeout=min(180, remaining),
+                timeout=timeout,
             )
             if reply.returncode or not reply.stdout.strip():
                 raise RuntimeError(
@@ -117,7 +119,7 @@ def ask(role, prompt, payload, remaining):
             cwd=scratch,
             text=True,
             capture_output=True,
-            timeout=min(180, remaining),
+            timeout=timeout,
         )
         if proc.returncode or not output.exists():
             errors = [
@@ -187,7 +189,7 @@ VIEW = """Create an original interactive view for this specific request. Return 
 
 
 def run_job(record, old, db, preview_url, save):
-    deadline = time.monotonic() + 650
+    deadline = time.monotonic() + int(os.getenv("ATLAS_RUN_TIMEOUT", "1200"))
     calls = 0
 
     def log(actor, tool, outcome):
@@ -201,7 +203,19 @@ def run_job(record, old, db, preview_url, save):
             raise RuntimeError("The model-call or time budget was exhausted.")
         calls += 1
         log(role, "model", f"Call {calls} · {provider()} · {model_label()}")
-        response, actual_model = ask(role, prompt, payload, remaining)
+        timeout_name = (
+            "ATLAS_VIEW_TIMEOUT" if role == "View agent" else "ATLAS_MODEL_TIMEOUT"
+        )
+        default_seconds = 420 if role == "View agent" else 180
+        timeout = max(
+            1, min(int(remaining), int(os.getenv(timeout_name, default_seconds)))
+        )
+        try:
+            response, actual_model = ask(role, prompt, payload, timeout)
+        except subprocess.TimeoutExpired:
+            raise RuntimeError(
+                f"{role} model call exceeded its {timeout}-second limit."
+            ) from None
         record.setdefault("models", {})[role] = actual_model
         return response
 
