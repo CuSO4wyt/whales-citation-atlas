@@ -75,7 +75,8 @@ async function operate(frame, target, action) {
         const x = Math.round(origin.x + p.x + dx), y = Math.round(origin.y + p.y + dy);
         const cx=x-origin.x, cy=y-origin.y, top=document.elementFromPoint(cx,cy);
         const reaches = picker?.atlasEdgeAtPoint
-          ? picker.contains(top) && picker.atlasEdgeAtPoint(cx,cy) === el
+          ? picker.contains(top) && [Math.floor(cx), Math.ceil(cx)].every(px =>
+              [Math.floor(cy), Math.ceil(cy)].every(py => picker.atlasEdgeAtPoint(px,py) === el))
           : el.contains(top);
         if (reaches) {
           run.push({x,y});

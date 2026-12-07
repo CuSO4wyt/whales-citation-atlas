@@ -294,11 +294,14 @@ try {
       attach:selectRows(root,{table:"links",key:["from","to"],fields:{n:"Count"}})});
   }`;
   await drawView(p,parallel,twoEdges);
+  await p.locator("#stage").evaluate(el => { el.style.transform = "translateY(.625px)"; });
   const bounds=await chartFrame.owner().boundingBox();
   for (const [y,count] of [[70,"9"],[73,"2"]]) {
     await p.mouse.click(bounds.x+135,bounds.y+y);
     assert.equal(await chartFrame.locator('[data-atlas-readout="n"]').innerText(),count);
   }
+  await selectionChecks.checkInteraction(p,{action:"select_rows"},twoEdges,true);
+  await p.locator("#stage").evaluate(el => { el.style.transform = ""; });
   // A handler that always shows the first edge must fail on the reverse direction.
   await drawLinks(linkChart.replace("showRow(panel,d,", "showRow(panel,links[0],"));
   await assert.rejects(selectionChecks.checkInteraction(p,check,{links}), /Expected SQL fields/);

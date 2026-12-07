@@ -43,3 +43,11 @@ The result identified the missing submission and acceptance dates and gave no es
 Counts were recomputed directly from the pinned paper and citation CSVs, independent of the generated SQL. Real pointer selections in the workspace were checked at viewport widths of 390 and 1,200 px. For the two network questions, saved drafts were also reopened in the isolated preview to distinguish unreachable links from links missed by the standard check. Those diagnostic replays used zero model calls.
 
 The six questions used 25 API calls. One manual chart retry brought the total to 26. DeepSeek reported 22,400 prompt-cache hit tokens out of 52,015 input tokens (43.1%). The application recorded zero local completion-cache hits. These counts include the built-in repair attempts.
+
+## Network routing recheck
+
+With the shared edge geometry and updated pointer checks, the original unpublished year network passed the two-width preview on its saved draft. The retry that crowded links at the chart centre still failed. The earlier radial chart that omitted group routing failed the new bundle check.
+
+A new question restricted the graph to citations recorded by both OpenAlex and VisPubData. Its 28 directed year pairs account for 3,838 cross-year citations. The follow-up bundled these exact rows by consecutive two-year groups. Both final drafts were published by replaying the saved work with zero additional API calls after the runtime fixes. In the workspace, all 28 connections on each diagram returned the correct citing year, cited year and count at 390 and 1,200 px. [Ordinary network](http://127.0.0.1:8765/?collection=vis&thread=network-routing-verified-dec7-verify&run=037289e837f04980) · [Hierarchical bundle](http://127.0.0.1:8765/?collection=vis&thread=network-routing-verified-dec7-verify&run=c527b026018d4077)
+
+A separate live question on cross-track citations originating in 2018–2020 returned six directed connections (674 citations). It published after one automatic drawing repair. VAST cited InfoVis 351 times and InfoVis cited VAST 192 times. All six counts matched an independent calculation from the citation and paper CSVs. [Directed track network](http://127.0.0.1:8765/?collection=vis&thread=network-routing-live-dec7-cross&run=574f914174f842a3)

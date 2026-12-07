@@ -48,7 +48,7 @@ function edgePicker(group, paths, hits, selections) {
 // The caller draws its nodes from these same layout objects. Both SVG strokes
 // get their geometry from a single path, even when a force simulation moves.
 export function networkEdges(layer, rows, {source, target, layout = "links", width = 2,
-  color = "currentColor", attach, directed = false, bend = 0.18, strength = 0.80}) {
+  color = "currentColor", attach, directed = false, bend, strength = 0.80}) {
   const bundled = layout === "bundle";
   const curve = line().curve(curveBundle.beta(strength));
   const targets = new Map();
@@ -76,6 +76,22 @@ export function networkEdges(layer, rows, {source, target, layout = "links", wid
   } else hits.attr("pointer-events", "none");
   function update() {
     invalidate?.();
+    // A shallow arc across eight collinear years leaves adjacent edges less
+    // than one pixel apart. Fan them out perpendicular to that node axis.
+    let curvature = bend ?? 0.18;
+    let maxLift = Infinity;
+    if (!bundled && bend == null && rows.length > 1) {
+      const first = source(rows[0]);
+      const horizontal = rows.every(row => source(row)?.y === first?.y && target(row)?.y === first?.y);
+      const vertical = rows.every(row => source(row)?.x === first?.x && target(row)?.x === first?.x);
+      if (horizontal || vertical) {
+        curvature = 0.75;
+        const svg = group.node().ownerSVGElement;
+        const box = svg.viewBox.baseVal;
+        const extent = horizontal ? box.height || svg.clientHeight : box.width || svg.clientWidth;
+        if (extent > 0) maxLift = extent * 0.55;
+      }
+    }
     paths.each(function(row, i) {
       const a = source(row), b = target(row);
       if (![a?.x, a?.y, b?.x, b?.y].every(Number.isFinite))
@@ -108,7 +124,8 @@ export function networkEdges(layer, rows, {source, target, layout = "links", wid
         d = `M${a.x},${a.y}c-30,-35 30,-35 0,0`;
       } else {
         const dx = b.x-a.x, dy = b.y-a.y;
-        const cx = (a.x+b.x)/2 - dy*bend, cy = (a.y+b.y)/2 + dx*bend;
+        const turn = Math.min(curvature, maxLift/Math.hypot(dx,dy));
+        const cx = (a.x+b.x)/2 - dy*turn, cy = (a.y+b.y)/2 + dx*turn;
         d = `M${a.x},${a.y}Q${cx},${cy} ${b.x},${b.y}`;
       }
       this.setAttribute("d", d);

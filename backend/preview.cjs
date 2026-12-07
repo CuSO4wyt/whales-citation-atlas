@@ -25,6 +25,8 @@ async function main() {
     for (const width of widths) {
       await page.setViewportSize({width, height:720});
       await page.goto(url.href, {waitUntil:'load',timeout:12000});
+      // At a 390px viewport the workspace has 12px gutters on each side.
+      if (network && width === 390) await page.locator('#stage').evaluate(stage => { stage.style.marginInline = '12px'; });
       const result = await page.evaluate(data => new Promise((resolve,reject) => {
         const timer = setTimeout(() => reject(Error('Preview timed out waiting for visible output.')),12000);
         window.addEventListener('message', function listener(event) {
