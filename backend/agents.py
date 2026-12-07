@@ -4,6 +4,7 @@ import json
 import os
 import re
 import signal
+import shutil
 import subprocess
 import tempfile
 import time
@@ -32,6 +33,17 @@ def decode(text):
     return result
 
 
+def model_cli(name):
+    executable = shutil.which(name)
+    if executable:
+        return executable
+    if name == "codex":
+        bundled = Path("/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex")
+        if os.access(bundled, os.X_OK):
+            return str(bundled)
+    raise RuntimeError(f"The service cannot find {name}. Add its executable to PATH and restart Citation Atlas.")
+
+
 def ask(role, prompt, payload, timeout):
     instruction = (
         "You are the " + role + " in Research Atlas. Return one JSON object. "
@@ -44,7 +56,7 @@ def ask(role, prompt, payload, timeout):
     with tempfile.TemporaryDirectory() as scratch:
         if provider() == "claude":
             command = [
-                "claude",
+                model_cli("claude"),
                 "-p",
                 "--tools",
                 "",
@@ -88,7 +100,7 @@ def ask(role, prompt, payload, timeout):
             raise RuntimeError("ATLAS_PROVIDER must be codex or claude.")
         output = Path(scratch) / "reply.json"
         args = [
-            "codex",
+            model_cli("codex"),
             "exec",
             "--ignore-user-config",
             "--ephemeral",

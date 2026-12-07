@@ -212,45 +212,24 @@ const panes = {
   Query: "query",
   Source: "source",
 };
-function Result({ record, number }) {
+function Result({ record }) {
   const [pane, setPane] = useState("Chart");
   const [log, setLog] = useState(false);
   useEffect(() => {
     setPane("Chart");
     setLog(false);
   }, [record?.run_id]);
-  if (!record)
-    return (
-      <section className="empty">
-        <span className="empty-icon">
-          <Icon name="library" size={31} />
-        </span>
-        <h1>Explore the publication data</h1>
-        <p>
-          Ask a question about papers, research topics, or citation links in the
-          OpenAlex sample.
-        </p>
-      </section>
-    );
-  const n = Object.values(record.datasets || {}).reduce(
-    (s, rows) => s + rows.length,
-    0,
-  );
+  if (!record) return null;
   return (
     <section className="result">
-      <div className="result-meta">
-        <span className={"status " + record.status}>
-          <i />
-          {statusName(record.status)}
-        </span>
-        {number > 0 && <span>Run {number}</span>}
-        {record.parent_run_id && <span>Follow-up</span>}
-      </div>
+      {record.status !== "succeeded" && (
+        <p role="status" className={"status " + record.status}>{statusName(record.status)}</p>
+      )}
       <h1>{record.title || record.question}</h1>
       {record.scope && (
         <details className="scope">
           <summary>
-            Nanjing University HCI · 2018–2023 <span>Analysis scope</span>
+            Data used in this analysis
           </summary>
           <p>{record.scope}</p>
         </details>
@@ -287,7 +266,6 @@ function Result({ record, number }) {
                 </button>
               ))}
             </div>
-            <span className="result-count">{n.toLocaleString()} rows</span>
           </div>
           <div
             className="result-content"
@@ -308,7 +286,7 @@ function Result({ record, number }) {
               />
             )}
           </div>
-          {record.summary && <p className="summary">{record.summary}</p>}
+          {pane === "Chart" && record.summary && <p className="summary">{record.summary}</p>}
         </>
       )}
       {record.status === "failed" && (
@@ -492,7 +470,7 @@ function App() {
       setSending(false);
     }
   }
-  const historyRows = runs.map((r, i) => (
+  const historyRows = runs.map((r) => (
     <button
       key={r.run_id}
       className={"history-row " + (r.run_id === selected ? "active" : "")}
@@ -502,10 +480,9 @@ function App() {
         setHistoryOpen(false);
       }}
     >
-      <span className="run-no">{String(i + 1).padStart(2, "0")}</span>
       <span>
         <strong title={r.question}>{r.question || r.title}</strong>
-        <small>{statusName(r.status)}</small>
+        {r.status !== "succeeded" && <small>{statusName(r.status)}</small>}
       </span>
     </button>
   ));
@@ -528,10 +505,8 @@ function App() {
               fill="#fcfaf3"
             />
           </svg>
-          <span>Atlas</span>
+          <span>Citation Atlas</span>
         </a>
-        <span className="header-split"></span>
-        <span className="app-name">Analysis workspace</span>
         <div className="header-actions">
           {saved.length > 0 && (
             <button
@@ -550,7 +525,6 @@ function App() {
       </header>
       {gallery && (
         <nav className="gallery" aria-label="Saved examples">
-          <div className="label">Saved examples</div>
           {saved.map((s) => (
             <button
               key={s.run_id}
@@ -568,10 +542,9 @@ function App() {
           ))}
         </nav>
       )}
-      <div className="layout">
-        <aside>
+      <div className={selected ? "layout" : "layout landing"}>
+        {selected && <aside>
           <div className="data-scope">
-            <span className="label">Dataset</span>
             <h2>Nanjing University</h2>
             <p>Human–Computer Interaction</p>
             <span className="data-meta">
@@ -584,8 +557,7 @@ function App() {
           </div>
           <div className="history">
             <div className="history-head">
-              <span className="label">Session history</span>
-              <span>{runs.length}</span>
+              <span>Questions in this session</span>
             </div>
             {historyRows.length ? (
               historyRows
@@ -593,24 +565,26 @@ function App() {
               <p className="muted">Your analyses will appear here.</p>
             )}
           </div>
-        </aside>
+        </aside>}
         <main className="workspace">
-          <button
+          {selected && runs.length > 0 && <button
             className="mobile-history"
             aria-expanded={historyOpen}
             onClick={() => setHistoryOpen(!historyOpen)}
           >
             Session history ({runs.length}) <Icon name="chevron" size={15} />
-          </button>
+          </button>}
           {historyOpen && (
             <div className="mobile-list">
               {historyRows.length ? historyRows : "No runs yet."}
             </div>
           )}
-          <Result
-            record={record}
-            number={runs.findIndex((r) => r.run_id === selected) + 1}
-          />
+          {selected ? <Result record={record} /> : (
+            <div className="collection">
+              <h1>Nanjing University HCI papers</h1>
+              <p>OpenAlex, 2018–2023 · {sample.seed_count} papers · {sample.context_count} shared references</p>
+            </div>
+          )}
           {error && (
             <p role="alert" className="error system-error">
               {error}
@@ -625,9 +599,7 @@ function App() {
             </div>
           ) : (
             <form className="composer" onSubmit={send}>
-              <label htmlFor="question">
-                {record ? "Follow-up question" : "Your question"}
-              </label>
+              <label className="sr-only" htmlFor="question">{record ? "Follow-up question" : "Your question"}</label>
               <textarea
                 id="question"
                 rows="2"
@@ -636,8 +608,8 @@ function App() {
                 onChange={(e) => setDraft(e.target.value)}
                 placeholder={
                   record
-                    ? "Refine the result or ask another question…"
-                    : "What would you like to learn from this sample?"
+                    ? "Ask a follow-up or change this view…"
+                    : "Ask about these papers or their citations…"
                 }
                 onKeyDown={(e) => {
                   if ((e.metaKey || e.ctrlKey) && e.key === "Enter")
@@ -645,13 +617,9 @@ function App() {
                 }}
               />
               <div className="composer-foot">
-                <span>
-                  {busy
-                    ? "A run is in progress"
-                    : record
-                      ? "Uses the latest successful result in this session"
-                      : "Nanjing University · OpenAlex"}
-                </span>
+                {record && selected !== runs.filter((r) => r.status === "succeeded").at(-1)?.run_id && runs.some((r) => r.status === "succeeded") && (
+                  <span>Follow-ups use the latest completed result.</span>
+                )}
                 <button
                   type="submit"
                   disabled={!draft.trim() || sending || busy}
