@@ -50,9 +50,96 @@ function matches(actual, expected) {
   return right.every((value, index) => left[index] === value);
 }
 
+async function operate(frame, target, action) {
+  if (action === "enter") return target.press("Enter", {timeout: 3000});
+  if (action !== "click" && action !== "hover") throw Error("Use click, hover or enter.");
+  await target.scrollIntoViewIfNeeded({timeout: 3000});
+  const position = await target.evaluate(el => {
+    if (!(el instanceof SVGPathElement || el instanceof SVGLineElement || el instanceof SVGPolylineElement)) return null;
+    const matrix = el.getScreenCTM();
+    const length = el.getTotalLength();
+    for (const fraction of [.5, .35, .65, .2, .8]) {
+      const p = el.getPointAtLength(length * fraction).matrixTransform(matrix);
+      if (el.contains(document.elementFromPoint(p.x, p.y))) {
+        return {x: p.x, y: p.y};
+      }
+    }
+    // Filled areas may still have a usable interior. Normal browser hit testing
+    // must decide whether the target can actually receive this interaction.
+    return null;
+  });
+  try {
+    // Screen coordinates in the chart are relative to its iframe viewport.
+    // Acting from that origin also works on lines with a zero-height box.
+    if (position) await frame.owner()[action]({position, timeout: 3000});
+    else await target[action]({timeout: 3000});
+  } catch (error) {
+    if (error.name !== "TimeoutError") throw error;
+    throw Error("The selected mark could not receive a real pointer " + action +
+      ". Check for overlays, disabled pointer events, or a link with no clickable stroke.");
+  }
+}
+
+async function checkRowSelection(frame, check, datasets) {
+  const {table, columns, where} = check;
+  const rows = datasets[table];
+  if (!Array.isArray(rows) || !rows.length || !Array.isArray(columns) || !columns.length ||
+      columns.some(field => typeof field !== "string" || !Object.hasOwn(rows[0], field))) {
+    throw Error("interaction_check.columns must name displayed SQL fields from a nonempty result table.");
+  }
+  if (!where || Array.isArray(where) || typeof where !== "object" || !Object.keys(where).length) {
+    throw Error("Supply a unique SQL row key in interaction_check.where and bindRow.");
+  }
+  const fields = Object.keys(where);
+  const sameKey = (row, key) => fields.every(f => Object.hasOwn(row, f) && row[f] === key[f]);
+  const keys = await frame.locator("[data-atlas-key]").evaluateAll(els =>
+    els.map(el => el.getAttribute("data-atlas-key")));
+  const bindings = keys.map(raw => ({raw, key: JSON.parse(raw)}));
+  const initial = bindings.filter(b => sameKey(b.key, where));
+  if (initial.length !== 1) throw Error("Expected one selectable mark bound to " + JSON.stringify(where) +
+    "; found " + initial.length + ". Call bindRow on each selectable mark with its actual key.");
+  function rowFor(key) {
+    const found = rows.filter(row => sameKey(row, key));
+    if (found.length !== 1) throw Error("Use a unique SQL key for this selection: " + JSON.stringify(key));
+    return found[0];
+  }
+  const read = () => frame.locator("[data-atlas-readout]").evaluateAll(els =>
+    els.filter(el => el.checkVisibility({checkOpacity:true, checkVisibilityCSS:true}) && el.getClientRects().length)
+      .map(el => [el.getAttribute("data-atlas-readout"), (el.innerText ?? el.textContent).trim()]));
+  function correct(values, row) {
+    return columns.every(field => matches(values.filter(pair => pair[0] === field).map(pair => pair[1]), [row[field] ?? ""]));
+  }
+  const firstRow = rowFor(where);
+  const other = bindings.find(b => fields.every(f => Object.hasOwn(b.key, f)) &&
+    !sameKey(b.key, where) && columns.some(f => rowFor(b.key)[f] !== firstRow[f]));
+  let sequence = [initial[0], ...(other ? [other] : [])];
+  if (correct(await read(), firstRow)) {
+    if (!other) throw Error("The only selected value is already visible. Pick an initially unselected mark.");
+    sequence.reverse();
+  }
+  for (const {raw, key} of sequence) {
+    const row = rowFor(key);
+    const control = frame.locator("[data-atlas-key=" + JSON.stringify(raw) + "]");
+    await operate(frame, control, check.action);
+    const until = Date.now() + 1700;
+    let values;
+    do {
+      values = await read();
+      if (correct(values, row)) break;
+      await new Promise(resolve => setTimeout(resolve, 70));
+    } while (Date.now() < until);
+    if (!correct(values, row)) {
+      const expected = Object.fromEntries(columns.map(f => [f, row[f]]));
+      throw Error("Selected " + raw + ". Expected SQL fields " + JSON.stringify(expected).slice(0,240) +
+        ", displayed " + JSON.stringify(values).slice(0,240) + ". Pass the clicked row to showRow.");
+    }
+  }
+}
+
 async function checkInteraction(page, check, datasets) {
-  const expected = expectedReadout(check, datasets);
   const frame = page.frameLocator('iframe[title="Interactive analysis result"]');
+  if ("columns" in check) return checkRowSelection(frame, check, datasets);
+  const expected = expectedReadout(check, datasets);
   const readout = check.readout || "[data-atlas-readout]";
   const target = frame.locator(check.target || "[data-atlas-probe]");
   const read = () => frame.locator(readout).evaluateAll(elements => elements
@@ -62,10 +149,7 @@ async function checkInteraction(page, check, datasets) {
   if (matches(await read(), expected)) {
     throw Error("The readout already matched before interaction. Choose a different mark or an initially hidden readout.");
   }
-  if (check.action === "click") await target.click({timeout:3000});
-  else if (check.action === "hover") await target.hover({timeout:3000});
-  else if (check.action === "enter") await target.press("Enter", {timeout:3000});
-  else throw Error("interaction_check.action must be click, hover or enter.");
+  await operate(frame, target, check.action);
   const deadline = Date.now() + 1700;
   let actual;
   do {

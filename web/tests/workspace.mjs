@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { extname, join, resolve } from "node:path";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
+import selectionChecks from "../../backend/interaction-check.cjs";
 
 // UI regression fixture only. Actual scientific evidence comes from the live runs.
 const question = "Inspect the test rows";
@@ -213,6 +214,36 @@ try {
   );
   assert.equal(failure.ok, false);
   assert.match(failure.error, /test diagnostic/);
+  const links = [{from:"A",to:"B",n:7}, {from:"B",to:"A",n:3}];
+  const linkChart = `function render(root, {links}, {d3,bindRow,showRow}) {
+    const svg=d3.select(root).append("svg").attr("width",300).attr("height",160);
+    const panel=d3.select(root).append("aside");
+    svg.selectAll("path").data(links).join("path")
+      .attr("d", (_,i)=>i ? "M20 130 Q150 15 280 130" : "M20 20 Q150 150 280 20")
+      .attr("fill","none").attr("stroke","steelblue").attr("stroke-width",5)
+      .each(function(d){bindRow(this,{from:d.from,to:d.to});})
+      .on("click",(_,d)=>showRow(panel,d,{from:"From",to:"To",n:"Citations"}));
+  }`;
+  const check = {action:"click",table:"links",where:{from:"A",to:"B"},columns:["from","to","n"]};
+  async function drawLinks(source) {
+    const result = await p.evaluate(({source, links}) => new Promise(resolve => {
+      const listener = event => {
+        if (event.data?.type !== "preview-result") return;
+        removeEventListener("message",listener);
+        resolve(event.data);
+      };
+      addEventListener("message",listener);
+      window.postMessage({type:"render-preview",source,datasets:{links}}, "*");
+    }),{source, links});
+    assert.equal(result.ok,true);
+  }
+  await drawLinks(linkChart);
+  await selectionChecks.checkInteraction(p,check,{links});
+  // A handler that always shows the first edge must fail on the reverse direction.
+  await drawLinks(linkChart.replace("showRow(panel,d,", "showRow(panel,links[0],"));
+  await assert.rejects(selectionChecks.checkInteraction(p,check,{links}), /Expected SQL fields/);
+  await drawLinks(linkChart.replace('attr("fill","none")', 'attr("pointer-events","none").attr("fill","none")'));
+  await assert.rejects(selectionChecks.checkInteraction(p,check,{links}), /real pointer click/);
   console.log(
     "Pass: chart interaction, result tabs, failed-run data and SQL, chart-only retry, session history, desktop and mobile overflow, headless preview and diagnostics.",
   );

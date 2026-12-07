@@ -23,6 +23,33 @@ const fail = (reason) => {
   );
 };
 
+// The same small DOM helpers are available in preview and in the published view.
+function bindRow(control, key) {
+  const element = control.node?.() ?? control;
+  element.setAttribute("data-atlas-key", JSON.stringify(key));
+}
+function showRow(panel, row, labels) {
+  const details = document.createElement("dl");
+  details.style.cssText = "display:flex;flex-wrap:wrap;gap:6px 18px;margin:6px 0";
+  for (const [field, label] of Object.entries(labels)) {
+    const pair = document.createElement("div");
+    const term = document.createElement("dt");
+    const value = document.createElement("dd");
+    term.style.cssText = "font-size:.82em;color:#526170";
+    value.style.cssText = "margin:0;font-variant-numeric:tabular-nums";
+    term.textContent = label;
+    value.dataset.atlasReadout = field;
+    value.textContent = row[field] ?? "";
+    pair.append(term, value);
+    details.append(pair);
+  }
+  const container = panel.node?.() ?? panel;
+  container.replaceChildren(details);
+}
+
+// Generated render functions can use these frame-local helpers directly too.
+Object.assign(window, {bindRow, showRow});
+
 window.addEventListener("error", (event) => fail(event.message));
 window.addEventListener("unhandledrejection", (event) => fail(event.reason));
 window.addEventListener("pagehide", () => {
@@ -42,7 +69,7 @@ window.addEventListener("message", async (event) => {
       throw new Error(
         "The view must define render(root, datasets, {d3, Plot}).",
       );
-    dispose = await window.__atlasRender(root, datasets, { d3, Plot });
+    dispose = await window.__atlasRender(root, datasets, { d3, Plot, bindRow, showRow });
     if (dispose instanceof Node && !root.contains(dispose))
       root.append(dispose);
     const start = performance.now();
