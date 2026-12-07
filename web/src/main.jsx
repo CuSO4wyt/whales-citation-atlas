@@ -74,6 +74,7 @@ function Icon({ name, size = 18 }) {
         <path d="M4 10h12m-5-5 5 5-5 5" />
       </>
     ),
+    send: <path d="M10 16V4m-5.5 5.5L10 4l5.5 5.5" />,
     plus: <path d="M10 3v14M3 10h14" />,
     library: (
       <>
@@ -514,6 +515,9 @@ function App() {
     setHistoryOpen(false);
   }
   const latest = runs.at(-1);
+  const latestResult = runs.filter((r) => r.status === "succeeded").at(-1);
+  const showFollowupContext = record && latestResult && latestResult.run_id !== selected;
+  const sendLabel = busy ? "Running…" : sending ? "Sending…" : "Run analysis";
   const historyRows = runs.map((r) => (
     <button
       key={r.run_id}
@@ -593,26 +597,26 @@ function App() {
                 ref={formRef}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
-                placeholder={
-                  record
-                    ? "Ask a follow-up…"
-                    : "Ask about these papers…"
-                }
+                placeholder={record ? "Ask a follow-up…" : "Ask about these papers…"}
+                enterKeyHint="send"
+                aria-describedby={showFollowupContext ? "followup-context" : undefined}
                 onKeyDown={(e) => {
-                  if ((e.metaKey || e.ctrlKey) && e.key === "Enter")
-                    e.currentTarget.form.requestSubmit();
+                  if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+                  e.preventDefault();
+                  if (!e.repeat) e.currentTarget.form.requestSubmit();
                 }}
               />
               <div className="composer-foot">
-                {record && selected !== runs.filter((r) => r.status === "succeeded").at(-1)?.run_id && runs.some((r) => r.status === "succeeded") && (
-                  <span>Follow-ups use the latest completed result.</span>
-                )}
-                <button
-                  type="submit"
-                  disabled={!draft.trim() || sending || busy}
-                >
-                  {busy ? "Running…" : "Run analysis"}
-                  <Icon name="arrow" size={16} />
+                <div className="composer-meta">
+                  {showFollowupContext && <span id="followup-context">Follow-ups use the latest completed result.</span>}
+                  <span role="status">{busy ? "Running analysis…" : sending ? sendLabel : ""}</span>
+                  {!busy && !sending && !showFollowupContext && (
+                    <span className="composer-shortcut">Shift + Enter for a new line</span>
+                  )}
+                </div>
+                <button type="submit" aria-label={sendLabel} title={sendLabel}
+                  disabled={!draft.trim() || sending || busy}>
+                  <Icon name="send" size={20} />
                 </button>
               </div>
             </form>
