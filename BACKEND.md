@@ -39,14 +39,14 @@ Only a loopback deployment is supported. Requests are processed once per convers
 
 | Method | Path | Payload / result |
 | --- | --- | --- |
-| GET | /api/catalog | Snapshot table definitions and inclusion rules |
+| GET | /api/catalog | VIS table definitions and inclusion rules. Add `?collection=nju` for the NJU catalog. |
 | POST | /api/threads/THREAD/runs | JSON `{"question":"…","request_id":"unique-id"}` returns a run ID |
 | GET | /api/threads/THREAD/runs | Conversation history in creation order |
 | GET | /api/runs/RUN | Status, events, data, SQL, source and parent run |
 
 For a chart-only retry, send the original question, a new request ID and an additional `retry_view_of` field containing the failed run ID from the same conversation. The resulting run records its source, its unchanged data origin and its own model usage.
 
-The service loads saved examples from `examples/runs/` and private local history from `.atlas/runs/`. It builds its query database from the two shipped CSVs. A rendering-only follow-up retains the same `data_run_id` and the exact rows from the earlier run.
+The service loads saved examples from `examples/runs/` and private local history from `.atlas/runs/`. It builds a SQLite database for each collection. New sessions default to IEEE VIS. A session keeps its collection across follow-ups and retries. Previously saved NJU runs reopen against the NJU data. A rendering-only follow-up retains the same `data_run_id` and the exact rows from the earlier run.
 
 ```sh
 make verify

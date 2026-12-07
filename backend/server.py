@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from . import agents, data
 
@@ -54,9 +54,16 @@ class Store:
                 key=lambda r: r["created_at"],
             )
 
-    def submit(self, thread, question, request_id, db, preview_url, retry_view_of=None):
+    def submit(self, thread, question, request_id, databases, preview_url, retry_view_of=None, collection=None):
         with self.lock:
             rows = self.list(thread)
+            existing = data.collection_for(rows[0]) if rows else None
+            if existing and collection and existing != collection:
+                raise ValueError("Start a new session to switch collections.")
+            collection = existing or collection or "vis"
+            if collection not in databases:
+                raise ValueError("Unknown paper collection.")
+            db = databases[collection]
             for row in rows:
                 if row.get("request_id") == request_id:
                     return row["run_id"]
@@ -89,11 +96,8 @@ class Store:
                 request_id=request_id,
                 parent_run_id=old["run_id"] if old else None,
                 created_at=now(),
-                dataset_version=data.catalog()["dataset"]
-                + " / "
-                + json.loads((data.DATA / "manifest.json").read_text())[
-                    "date_retrieved_utc"
-                ],
+                collection=collection,
+                dataset_version=data.catalog(collection)["version"],
                 question=question,
                 title="",
                 summary="",
@@ -154,7 +158,7 @@ class Handler(SimpleHTTPRequestHandler):
             if not 0 < len(question) <= 5000 or not re.fullmatch(NAME, request_id):
                 raise ValueError("Invalid question or request identifier.")
             rid = self.server.store.submit(
-                route[1], question, request_id, self.server.db, self.server.preview_url, req.get("retry_view_of")
+                route[1], question, request_id, self.server.databases, self.server.preview_url, req.get("retry_view_of"), req.get("collection")
             )
             self.result(202, {"run_id": rid})
         except BlockingIOError as exc:
@@ -165,16 +169,20 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         path = urlsplit(self.path).path
         if path == "/api/catalog":
-            return self.result(200, data.catalog())
+            collection = parse_qs(urlsplit(self.path).query).get("collection", ["vis"])[0]
+            if collection not in data.COLLECTIONS:
+                return self.result(400, {"error": "Unknown paper collection."})
+            return self.result(200, data.catalog(collection))
         if m := re.fullmatch(f"/api/threads/({NAME})/runs", path):
             small = [
                 {
                     k: v
-                    for k, v in r.items()
+                    for k, v in {**r, "collection": data.collection_for(r)}.items()
                     if k
                     in (
                         "run_id",
                         "thread_id",
+                        "collection",
                         "parent_run_id",
                         "question",
                         "status",
@@ -206,12 +214,12 @@ def main():
     dist = data.ROOT / "web" / "dist"
     if not (dist / "index.html").exists():
         parser.error("Build the web app first: cd web && npm ci && npm run build")
-    db = data.prepare(args.state)
+    databases = {k: data.prepare(args.state, k) for k in data.COLLECTIONS}
     host = ThreadingHTTPServer(
         ("127.0.0.1", args.port), partial(Handler, directory=str(dist))
     )
     host.store = Store(args.state / "runs")
-    host.db = db
+    host.databases = databases
     host.preview_url = f"http://127.0.0.1:{host.server_port}/preview.html"
     print(f"Research Atlas: http://127.0.0.1:{host.server_port}", flush=True)
     host.serve_forever()

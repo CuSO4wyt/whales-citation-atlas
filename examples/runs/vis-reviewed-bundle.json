@@ -1,0 +1,1211 @@
+{
+  "run_id": "vis-reviewed-bundle",
+  "thread_id": "vis-walkthrough",
+  "request_id": "vis-rep-3",
+  "parent_run_id": "vis-reviewed-force",
+  "created_at": "2026-12-07T10:36:02.575+00:00",
+  "collection": "vis",
+  "dataset_version": "IEEE VIS research papers / 2026-12-07",
+  "question": "Keep exactly the same papers and directed links. Group the papers by conference track and use radial hierarchical edge bundling. Let me select a paper to highlight its links and read its title and link count.",
+  "title": "Radial bundling of VAST citations by track",
+  "summary": "The same 71 papers (3 InfoVis targets, 68 VAST citers) and 75 directed links as before, now in a radial hierarchy grouped by conference track with edge bundling. Selecting a paper highlights its incident links and shows its title and link count.",
+  "events": [
+    {
+      "actor": "Coordinator",
+      "tool": "model",
+      "outcome": "Call 1 · deepseek · deepseek-flash"
+    },
+    {
+      "actor": "Host",
+      "tool": "reuse",
+      "outcome": "Reused query results from cd229cb13ab345b2"
+    },
+    {
+      "actor": "View agent",
+      "tool": "search_docs",
+      "outcome": "d3-hierarchy, d3-hierarchy, Observable Plot, d3-array"
+    },
+    {
+      "actor": "View agent",
+      "tool": "model",
+      "outcome": "Call 2 · deepseek · deepseek-flash"
+    },
+    {
+      "actor": "View agent",
+      "tool": "preview",
+      "outcome": "Unknown interaction_check column: column"
+    },
+    {
+      "actor": "View agent",
+      "tool": "model",
+      "outcome": "Call 3 · deepseek · deepseek-flash"
+    },
+    {
+      "actor": "View agent",
+      "tool": "preview",
+      "outcome": "Unknown interaction_check column: column"
+    },
+    {
+      "actor": "View agent",
+      "tool": "model",
+      "outcome": "Call 4 · deepseek · deepseek-flash"
+    },
+    {
+      "actor": "View agent",
+      "tool": "preview",
+      "outcome": "Unknown interaction_check column: column"
+    },
+    {
+      "actor": "Local review",
+      "tool": "verify_view",
+      "outcome": "Routed each citation through the track hierarchy. Aligned track arcs, spaced the three InfoVis nodes and verified the selected paper against its incident edges."
+    },
+    {
+      "actor": "Local review",
+      "tool": "preview",
+      "outcome": "Rendered in Chromium · selected readout matched SQL rows"
+    }
+  ],
+  "datasets": {
+    "top_three_infovis_by_distinct_vast_citers": [
+      {
+        "doi": "10.1109/tvcg.2017.2744158",
+        "title": "LSTMVis: A Tool for Visual Analysis of Hidden State Dynamics in Recurrent Neural Networks",
+        "vast_citer_count": 26
+      },
+      {
+        "doi": "10.1109/tvcg.2014.2346321",
+        "title": "Visual Parameter Space Analysis: A Conceptual Framework",
+        "vast_citer_count": 25
+      },
+      {
+        "doi": "10.1109/tvcg.2013.124",
+        "title": "A Multi-Level Typology of Abstract Visualization Tasks",
+        "vast_citer_count": 24
+      }
+    ],
+    "network_nodes": [
+      {
+        "doi": "10.1109/tvcg.2013.124",
+        "title": "A Multi-Level Typology of Abstract Visualization Tasks",
+        "track": "InfoVis",
+        "node_role": "selected InfoVis target",
+        "vast_citer_count": 24,
+        "target_rank": 3
+      },
+      {
+        "doi": "10.1109/tvcg.2014.2346321",
+        "title": "Visual Parameter Space Analysis: A Conceptual Framework",
+        "track": "InfoVis",
+        "node_role": "selected InfoVis target",
+        "vast_citer_count": 25,
+        "target_rank": 2
+      },
+      {
+        "doi": "10.1109/tvcg.2017.2744158",
+        "title": "LSTMVis: A Tool for Visual Analysis of Hidden State Dynamics in Recurrent Neural Networks",
+        "track": "InfoVis",
+        "node_role": "selected InfoVis target",
+        "vast_citer_count": 26,
+        "target_rank": 1
+      },
+      {
+        "doi": "10.1109/tvcg.2014.2346481",
+        "title": "Knowledge Generation Model for Visual Analytics",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2014.2346578",
+        "title": "Opening the Black Box: Strategies for Increased User Involvement in Existing Algorithm Implementations",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2015.2467531",
+        "title": "TimeLineCurator: Interactive Authoring of Visual Timelines from Unstructured Text",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2015.2467871",
+        "title": "VA2: A Visual Analytics Approach for Evaluating Visual Analytics Applications",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2015.2468011",
+        "title": "LiteVis: Integrated Visualization for Simulation-Based Decision Support in Lighting Design",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2015.2468291",
+        "title": "3D Regression Heat Map Analysis of Population Study Data",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2016.2598469",
+        "title": "PhenoStacks: Cross-Sectional Cohort Phenotype Comparison Visualizations",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2016.2598495",
+        "title": "Visual Interaction with Dimensionality Reduction: A Structured Literature Analysis",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2016.2598543",
+        "title": "Annotation Graphs: A Graph-Based Visualization for Meta-Analysis of Data Based on User-Authored Annotations",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2016.2598544",
+        "title": "Familiarity Vs Trust: A Comparative Study of Domain Scientists' Trust in Visual Analytics and Conventional Analysis Methods",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2016.2598545",
+        "title": "What do Constraint Programming Users Want to See? Exploring the Role of Visualisation in Profiling of Models and Search",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2016.2598830",
+        "title": "Multi-Resolution Climate Ensemble Parameter Analysis with Nested Parallel Coordinates Plots",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2017.2743990",
+        "title": "The Interactive Visualization Gap in Initial Exploratory Data Analysis",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2017.2744418",
+        "title": "Understanding the Relationship Between Interactive Optimisation and Visual Analytics in the Context of Prostate Brachytherapy",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2017.2744683",
+        "title": "Do Convolutional Neural Networks Learn Class Hierarchy?",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2017.2745080",
+        "title": "Progressive Learning of Topic Modeling Parameters: A Visual Analytics Framework",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2017.2745085",
+        "title": "Clustervision: Visual Supervision of Unsupervised Clustering",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2017.2745118",
+        "title": "PhenoLines: Phenotype Comparison Visualizations for Disease Subtyping via Topic Models",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2017.2745158",
+        "title": "TreePOD: Sensitivity-Aware Selection of Pareto-Optimal Decision Trees",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2017.2745180",
+        "title": "Beyond Tasks: An Activity Typology for Visual Analytics",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2017.2745258",
+        "title": "Towards a Systematic Combination of Dimension Reduction and Clustering in Visual Analytics",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2018.2864499",
+        "title": "Manifold: A Model-Agnostic Framework for Interpretation and Diagnosis of Machine Learning Models",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2018.2864500",
+        "title": "GAN Lab: Understanding Complex Deep Generative Models using Interactive Visual Experimentation",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2018.2864504",
+        "title": "DQNViz: A Visual Analytics Approach to Understand Deep Q-Networks",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2018.2864812",
+        "title": "RuleMatrix: Visualizing and Understanding Classifiers with Rules",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2018.2864838",
+        "title": "VIS4ML: An Ontology for Visual Analytics Assisted Machine Learning",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2018.2865027",
+        "title": "RetainVis: Visual Analytics with Interpretable and Interactive Recurrent Neural Networks on Electronic Medical Records",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2018.2865044",
+        "title": "Seq2Seq-Vis: A Visual Debugging Tool for Sequence-to-Sequence Models",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2018.2865051",
+        "title": "Drag and Track: A Direct Manipulation Interface for Contextualizing Data Instances within a Continuous Parameter Space",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2019.2934208",
+        "title": "Evaluating Perceptual Bias During Geometric Scaling of Scatterplots",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2019.2934261",
+        "title": "Ablate, Variate, and Contemplate: Visual Analytics for Discovering Neural Architectures",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2019.2934267",
+        "title": "ProtoSteer: Steering Deep Sequence Model with Prototypes",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2019.2934289",
+        "title": "STBins: Visual Tracking and Comparison of Multiple Data Sequences Using Temporal Binning",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2019.2934547",
+        "title": "Facetto: Combining Unsupervised and Supervised Learning for Hierarchical Phenotype Analysis in Multi-Channel Image Data",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2019.2934591",
+        "title": "NNVA: Neural Network Assisted Visual Analysis of Yeast Cell Polarization Simulation",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2019.2934595",
+        "title": "Visual Interaction with Deep Learning Models through Collaborative Semantic Inference",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2019.2934619",
+        "title": "The What-If Tool: Interactive Probing of Machine Learning Models",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2019.2934629",
+        "title": "explAIner: A Visual Analytics Framework for Interactive and Explainable Machine Learning",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2019.2934631",
+        "title": "Explaining Vulnerabilities to Adversarial Machine Learning through Visual Analytics",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2019.2934658",
+        "title": "LightGuider: Guiding Interactive Lighting Design using Suggestions, Provenance, and Quality Visualization",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2020.3028888",
+        "title": "A Visual Analytics Framework for Explaining and Diagnosing Transfer Learning Processes",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2020.3028894",
+        "title": "Argus: Interactive a priori Power Analysis",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2020.3028976",
+        "title": "Attention Flows: Analyzing and Comparing Attention Mechanisms in Language Models",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2020.3028985",
+        "title": "Boba: Authoring and Visualizing Multiverse Analyses",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2020.3030336",
+        "title": "Visual cohort comparison for spatial single-cell omics-data",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2020.3030342",
+        "title": "DECE: Decision Explorer with Counterfactual Explanations for Machine Learning Models",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2020.3030347",
+        "title": "Integrating Prior Knowledge in Mixed-Initiative Social Network Clustering",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2020.3030352",
+        "title": "StackGenVis: Alignment of Data, Algorithms, and Models for Stacking Ensemble Learning Using Performance Metrics",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2020.3030357",
+        "title": "CcNav: Understanding Compiler Optimizations in Binary Code",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2020.3030398",
+        "title": "Multiscale Snapshots: Visual Analysis of Temporal Summaries in Dynamic Graphs",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2020.3030409",
+        "title": "InCorr: Interactive Data-Driven Correlation Panels for Digital Outcrop Analysis",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2020.3030410",
+        "title": "Revisiting the Modifiable Areal Unit Problem in Deep Traffic Prediction with Visual Analytics",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2020.3030411",
+        "title": "Co-Bridges: Pair-wise Visual Connection and Comparison for Multi-item Data Streams",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2020.3030418",
+        "title": "CNN Explainer: Learning Convolutional Neural Networks with Interactive Visualization",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2020.3030420",
+        "title": "Visual Neural Decomposition to Explain Multivariate Data Sets",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/tvcg.2020.3030449",
+        "title": "HypoML: Visual Analysis for Hypothesis-based Evaluation of Machine Learning Models",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/vast.2014.7042482",
+        "title": "An Insight- and Task-based Methodology for Evaluating Spatiotemporal Visual Analytics",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/vast.2015.7347626",
+        "title": "Integrating predictive analytics into a spatiotemporal epidemic simulation",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/vast.2015.7347629",
+        "title": "Supporting activity recognition by visual analytics",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/vast.2015.7347634",
+        "title": "Comparative visual analysis of vector field ensembles",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/vast.2015.7347635",
+        "title": "Interactive visual steering of hierarchical simulation ensembles",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/vast.2016.7883515",
+        "title": "SenseMap: Supporting browser-based online sensemaking through analytic provenance",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/vast.2016.7883516",
+        "title": "PorosityAnalyzer: Visual Analysis and Evaluation of Segmentation Pipelines to Determine the Porosity in Fiber-Reinforced Polymers",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/vast.2016.7883520",
+        "title": "Visual analysis and coding of data-rich user behavior",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/vast.2017.8585721",
+        "title": "Understanding Hidden Memories of Recurrent Neural Networks",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/vast.2018.8802509",
+        "title": "Analyzing the Noise Robustness of Deep Neural Networks",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/vast47406.2019.8986923",
+        "title": "ICE: An Interactive Configuration Explorer for High Dimensional Categorical Parameter Spaces",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      },
+      {
+        "doi": "10.1109/vast50239.2020.00007",
+        "title": "Diagnosing Concept Drift with Visual Analytics",
+        "track": "VAST",
+        "node_role": "VAST citing paper",
+        "vast_citer_count": null,
+        "target_rank": null
+      }
+    ],
+    "network_edges": [
+      {
+        "citing_id": "10.1109/tvcg.2014.2346481",
+        "citing_title": "Knowledge Generation Model for Visual Analytics",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2015.2467531",
+        "citing_title": "TimeLineCurator: Interactive Authoring of Visual Timelines from Unstructured Text",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2015.2467871",
+        "citing_title": "VA2: A Visual Analytics Approach for Evaluating Visual Analytics Applications",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2016.2598469",
+        "citing_title": "PhenoStacks: Cross-Sectional Cohort Phenotype Comparison Visualizations",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2016.2598495",
+        "citing_title": "Visual Interaction with Dimensionality Reduction: A Structured Literature Analysis",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2016.2598543",
+        "citing_title": "Annotation Graphs: A Graph-Based Visualization for Meta-Analysis of Data Based on User-Authored Annotations",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2016.2598544",
+        "citing_title": "Familiarity Vs Trust: A Comparative Study of Domain Scientists' Trust in Visual Analytics and Conventional Analysis Methods",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2017.2743990",
+        "citing_title": "The Interactive Visualization Gap in Initial Exploratory Data Analysis",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2017.2745118",
+        "citing_title": "PhenoLines: Phenotype Comparison Visualizations for Disease Subtyping via Topic Models",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2017.2745180",
+        "citing_title": "Beyond Tasks: An Activity Typology for Visual Analytics",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2017.2745258",
+        "citing_title": "Towards a Systematic Combination of Dimension Reduction and Clustering in Visual Analytics",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2019.2934208",
+        "citing_title": "Evaluating Perceptual Bias During Geometric Scaling of Scatterplots",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2019.2934289",
+        "citing_title": "STBins: Visual Tracking and Comparison of Multiple Data Sequences Using Temporal Binning",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2020.3028888",
+        "citing_title": "A Visual Analytics Framework for Explaining and Diagnosing Transfer Learning Processes",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2020.3028894",
+        "citing_title": "Argus: Interactive a priori Power Analysis",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2020.3030336",
+        "citing_title": "Visual cohort comparison for spatial single-cell omics-data",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2020.3030352",
+        "citing_title": "StackGenVis: Alignment of Data, Algorithms, and Models for Stacking Ensemble Learning Using Performance Metrics",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2020.3030357",
+        "citing_title": "CcNav: Understanding Compiler Optimizations in Binary Code",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2020.3030398",
+        "citing_title": "Multiscale Snapshots: Visual Analysis of Temporal Summaries in Dynamic Graphs",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2020.3030409",
+        "citing_title": "InCorr: Interactive Data-Driven Correlation Panels for Digital Outcrop Analysis",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2020.3030411",
+        "citing_title": "Co-Bridges: Pair-wise Visual Connection and Comparison for Multi-item Data Streams",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/vast.2014.7042482",
+        "citing_title": "An Insight- and Task-based Methodology for Evaluating Spatiotemporal Visual Analytics",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/vast.2016.7883515",
+        "citing_title": "SenseMap: Supporting browser-based online sensemaking through analytic provenance",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/vast.2016.7883520",
+        "citing_title": "Visual analysis and coding of data-rich user behavior",
+        "cited_id": "10.1109/tvcg.2013.124",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2014.2346578",
+        "citing_title": "Opening the Black Box: Strategies for Increased User Involvement in Existing Algorithm Implementations",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2015.2468011",
+        "citing_title": "LiteVis: Integrated Visualization for Simulation-Based Decision Support in Lighting Design",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2015.2468291",
+        "citing_title": "3D Regression Heat Map Analysis of Population Study Data",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2016.2598495",
+        "citing_title": "Visual Interaction with Dimensionality Reduction: A Structured Literature Analysis",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2016.2598545",
+        "citing_title": "What do Constraint Programming Users Want to See? Exploring the Role of Visualisation in Profiling of Models and Search",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2016.2598830",
+        "citing_title": "Multi-Resolution Climate Ensemble Parameter Analysis with Nested Parallel Coordinates Plots",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2017.2743990",
+        "citing_title": "The Interactive Visualization Gap in Initial Exploratory Data Analysis",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2017.2744418",
+        "citing_title": "Understanding the Relationship Between Interactive Optimisation and Visual Analytics in the Context of Prostate Brachytherapy",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2017.2745080",
+        "citing_title": "Progressive Learning of Topic Modeling Parameters: A Visual Analytics Framework",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2017.2745085",
+        "citing_title": "Clustervision: Visual Supervision of Unsupervised Clustering",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2017.2745158",
+        "citing_title": "TreePOD: Sensitivity-Aware Selection of Pareto-Optimal Decision Trees",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2018.2865051",
+        "citing_title": "Drag and Track: A Direct Manipulation Interface for Contextualizing Data Instances within a Continuous Parameter Space",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2019.2934261",
+        "citing_title": "Ablate, Variate, and Contemplate: Visual Analytics for Discovering Neural Architectures",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2019.2934591",
+        "citing_title": "NNVA: Neural Network Assisted Visual Analysis of Yeast Cell Polarization Simulation",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2019.2934658",
+        "citing_title": "LightGuider: Guiding Interactive Lighting Design using Suggestions, Provenance, and Quality Visualization",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2020.3028985",
+        "citing_title": "Boba: Authoring and Visualizing Multiverse Analyses",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2020.3030347",
+        "citing_title": "Integrating Prior Knowledge in Mixed-Initiative Social Network Clustering",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2020.3030410",
+        "citing_title": "Revisiting the Modifiable Areal Unit Problem in Deep Traffic Prediction with Visual Analytics",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2020.3030420",
+        "citing_title": "Visual Neural Decomposition to Explain Multivariate Data Sets",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/vast.2015.7347626",
+        "citing_title": "Integrating predictive analytics into a spatiotemporal epidemic simulation",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/vast.2015.7347629",
+        "citing_title": "Supporting activity recognition by visual analytics",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/vast.2015.7347634",
+        "citing_title": "Comparative visual analysis of vector field ensembles",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/vast.2015.7347635",
+        "citing_title": "Interactive visual steering of hierarchical simulation ensembles",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/vast.2016.7883516",
+        "citing_title": "PorosityAnalyzer: Visual Analysis and Evaluation of Segmentation Pipelines to Determine the Porosity in Fiber-Reinforced Polymers",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/vast47406.2019.8986923",
+        "citing_title": "ICE: An Interactive Configuration Explorer for High Dimensional Categorical Parameter Spaces",
+        "cited_id": "10.1109/tvcg.2014.2346321",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2017.2744683",
+        "citing_title": "Do Convolutional Neural Networks Learn Class Hierarchy?",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "VisPubData"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2018.2864499",
+        "citing_title": "Manifold: A Model-Agnostic Framework for Interpretation and Diagnosis of Machine Learning Models",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2018.2864500",
+        "citing_title": "GAN Lab: Understanding Complex Deep Generative Models using Interactive Visual Experimentation",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2018.2864504",
+        "citing_title": "DQNViz: A Visual Analytics Approach to Understand Deep Q-Networks",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2018.2864812",
+        "citing_title": "RuleMatrix: Visualizing and Understanding Classifiers with Rules",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2018.2864838",
+        "citing_title": "VIS4ML: An Ontology for Visual Analytics Assisted Machine Learning",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2018.2865027",
+        "citing_title": "RetainVis: Visual Analytics with Interpretable and Interactive Recurrent Neural Networks on Electronic Medical Records",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2018.2865044",
+        "citing_title": "Seq2Seq-Vis: A Visual Debugging Tool for Sequence-to-Sequence Models",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2019.2934261",
+        "citing_title": "Ablate, Variate, and Contemplate: Visual Analytics for Discovering Neural Architectures",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2019.2934267",
+        "citing_title": "ProtoSteer: Steering Deep Sequence Model with Prototypes",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2019.2934547",
+        "citing_title": "Facetto: Combining Unsupervised and Supervised Learning for Hierarchical Phenotype Analysis in Multi-Channel Image Data",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2019.2934591",
+        "citing_title": "NNVA: Neural Network Assisted Visual Analysis of Yeast Cell Polarization Simulation",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2019.2934595",
+        "citing_title": "Visual Interaction with Deep Learning Models through Collaborative Semantic Inference",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2019.2934619",
+        "citing_title": "The What-If Tool: Interactive Probing of Machine Learning Models",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "OpenAlex"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2019.2934629",
+        "citing_title": "explAIner: A Visual Analytics Framework for Interactive and Explainable Machine Learning",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2019.2934631",
+        "citing_title": "Explaining Vulnerabilities to Adversarial Machine Learning through Visual Analytics",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2020.3028888",
+        "citing_title": "A Visual Analytics Framework for Explaining and Diagnosing Transfer Learning Processes",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2020.3028976",
+        "citing_title": "Attention Flows: Analyzing and Comparing Attention Mechanisms in Language Models",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2020.3030342",
+        "citing_title": "DECE: Decision Explorer with Counterfactual Explanations for Machine Learning Models",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2020.3030410",
+        "citing_title": "Revisiting the Modifiable Areal Unit Problem in Deep Traffic Prediction with Visual Analytics",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2020.3030418",
+        "citing_title": "CNN Explainer: Learning Convolutional Neural Networks with Interactive Visualization",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2020.3030420",
+        "citing_title": "Visual Neural Decomposition to Explain Multivariate Data Sets",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/tvcg.2020.3030449",
+        "citing_title": "HypoML: Visual Analysis for Hypothesis-based Evaluation of Machine Learning Models",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/vast.2017.8585721",
+        "citing_title": "Understanding Hidden Memories of Recurrent Neural Networks",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "OpenAlex"
+      },
+      {
+        "citing_id": "10.1109/vast.2018.8802509",
+        "citing_title": "Analyzing the Noise Robustness of Deep Neural Networks",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      },
+      {
+        "citing_id": "10.1109/vast50239.2020.00007",
+        "citing_title": "Diagnosing Concept Drift with Visual Analytics",
+        "cited_id": "10.1109/tvcg.2017.2744158",
+        "source": "Both"
+      }
+    ]
+  },
+  "queries": {
+    "top_three_infovis_by_distinct_vast_citers": "WITH infovis_vast AS (\n  SELECT w.id AS doi, w.title, COUNT(DISTINCT citer.id) AS vast_citer_count\n  FROM works w\n  JOIN citations ci ON ci.cited_id = w.id\n  JOIN works citer ON citer.id = ci.citing_id AND citer.track = 'VAST'\n  WHERE w.track = 'InfoVis'\n  GROUP BY w.id, w.title\n)\nSELECT doi, title, vast_citer_count\nFROM infovis_vast\nORDER BY vast_citer_count DESC, doi ASC\nLIMIT 3;",
+    "network_nodes": "WITH ranked AS (\n  SELECT w.id AS doi, w.title, COUNT(DISTINCT citer.id) AS vast_citer_count\n  FROM works w\n  JOIN citations ci ON ci.cited_id = w.id\n  JOIN works citer ON citer.id = ci.citing_id AND citer.track = 'VAST'\n  WHERE w.track = 'InfoVis'\n  GROUP BY w.id, w.title\n  ORDER BY vast_citer_count DESC, w.id ASC\n  LIMIT 3\n),\ntargets AS (\n  SELECT doi, title, vast_citer_count,\n         ROW_NUMBER() OVER (ORDER BY vast_citer_count DESC, doi ASC) AS target_rank\n  FROM ranked\n),\nvast_nodes AS (\n  SELECT DISTINCT citer.id AS doi, citer.title\n  FROM citations ci\n  JOIN targets t ON t.doi = ci.cited_id\n  JOIN works citer ON citer.id = ci.citing_id AND citer.track = 'VAST'\n)\nSELECT doi, title, 'InfoVis' AS track, 'selected InfoVis target' AS node_role,\n       vast_citer_count, target_rank\nFROM targets\nUNION ALL\nSELECT doi, title, 'VAST' AS track, 'VAST citing paper' AS node_role,\n       NULL AS vast_citer_count, NULL AS target_rank\nFROM vast_nodes\nORDER BY node_role DESC, doi ASC;",
+    "network_edges": "WITH ranked AS (\n  SELECT w.id AS doi, w.title, COUNT(DISTINCT citer.id) AS vast_citer_count\n  FROM works w\n  JOIN citations ci ON ci.cited_id = w.id\n  JOIN works citer ON citer.id = ci.citing_id AND citer.track = 'VAST'\n  WHERE w.track = 'InfoVis'\n  GROUP BY w.id, w.title\n  ORDER BY vast_citer_count DESC, w.id ASC\n  LIMIT 3\n),\ntargets AS (\n  SELECT doi FROM ranked\n)\nSELECT citer.id AS citing_id,\n       citer.title AS citing_title,\n       t.doi AS cited_id,\n       ci.source AS source\nFROM citations ci\nJOIN targets t ON t.doi = ci.cited_id\nJOIN works citer ON citer.id = ci.citing_id AND citer.track = 'VAST'\nORDER BY t.doi ASC, citer.id ASC;"
+  },
+  "source": "function render(root, datasets, {d3}) {\n  root.innerHTML = '';\n  const wrap = document.createElement('div');\n  wrap.style.cssText = 'position:relative;width:100%;font:12px/1.4 system-ui,sans-serif;color:#222;';\n  root.appendChild(wrap);\n  const nodesRaw = datasets.network_nodes || [];\n  const edgesRaw = datasets.network_edges || [];\n  if (!nodesRaw.length || !edgesRaw.length) {\n    const e = document.createElement('div');\n    e.textContent = 'No VAST papers cite the top InfoVis papers in this collection.';\n    e.style.cssText = 'padding:24px;color:#666;';\n    wrap.appendChild(e);\n    return;\n  }\n  const targets = nodesRaw.filter(d => d.node_role === 'selected InfoVis target')\n    .map(d => ({id: d.doi, title: d.title, rank: +d.target_rank}))\n    .sort((a, b) => a.rank - b.rank);\n  const vasts = nodesRaw.filter(d => d.node_role !== 'selected InfoVis target')\n    .map(d => ({id: d.doi, title: d.title}))\n    .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);\n  const byId = new Map();\n  targets.forEach(t => byId.set(t.id, {id: t.id, title: t.title, kind: 'target', rank: t.rank}));\n  vasts.forEach(v => byId.set(v.id, {id: v.id, title: v.title, kind: 'vast'}));\n\n  const links = edgesRaw\n    .filter(d => byId.has(d.citing_id) && byId.has(d.cited_id))\n    .map(d => ({source: d.citing_id, target: d.cited_id}));\n  const degree = new Map(nodesRaw.map(d => [d.doi, 0]));\n  links.forEach(l => {\n    degree.set(l.source, (degree.get(l.source) || 0) + 1);\n    degree.set(l.target, (degree.get(l.target) || 0) + 1);\n  });\n\n  const hr = {\n    name: 'root',\n    children: [\n      {name: 'InfoVis', children: targets.map(t => ({id: t.id, kind: 'target', rank: t.rank, title: t.title}))},\n      {name: 'VAST', children: vasts.map(v => ({id: v.id, kind: 'vast', title: v.title}))}\n    ]\n  };\n  const rootH = d3.hierarchy(hr);\n  const leaves = rootH.leaves();\n  const angleById = new Map();\n  const branchAngles = new Map();\n  const leafById = new Map(leaves.map(l => [l.data.id, l]));\n  for (const branch of rootH.children) {\n    const [start, end] = branch.data.name === 'InfoVis' ? [-2.15, -0.99] : [-0.76, 3.91];\n    branchAngles.set(branch, (start + end)/2);\n    branch.children.forEach((leaf, i, group) =>\n      angleById.set(leaf.data.id, start + (end-start) * (i+0.5)/group.length));\n  }\n\n  const tColor = d3.scaleOrdinal().domain(['1','2','3']).range(['#2b6cb0','#6b46c1','#c05621']);\n  const W = Math.max(300, wrap.clientWidth || 360);\n  const H = 380;\n  const cx = W / 2, cy = H / 2 - 6;\n  const R = Math.max(90, Math.min(W, H) / 2 - 46);\n\n  const svg = d3.select(wrap).append('svg')\n    .attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`)\n    .style('display', 'block').style('touch-action', 'none');\n  const g = svg.append('g').attr('transform', `translate(${cx},${cy})`);\n\n  const angleOf = id => angleById.get(id) || 0;\n  const polar = (a, r) => [Math.cos(a) * r, Math.sin(a) * r];\n\n  const trackColor = {InfoVis: '#cfe0f3', VAST: '#e6e3ef'};\n  rootH.children.forEach(branch => {\n    const a0 = angleOf(branch.children[0].data.id);\n    const a1 = angleOf(branch.children[branch.children.length - 1].data.id);\n    const arc = d3.arc()({innerRadius: R + 6, outerRadius: R + 9, startAngle: a0 + Math.PI/2 - 0.025, endAngle: a1 + Math.PI/2 + 0.025});\n    g.append('path').attr('d', arc).attr('fill', trackColor[branch.data.name] || '#e5e7eb').attr('stroke', 'none');\n    const mid = (a0 + a1) / 2;\n    const [lx, ly] = polar(mid, R * 0.49);\n    g.append('text').attr('x', lx).attr('y', ly).attr('text-anchor', 'middle')\n      .attr('font-size', 9).attr('fill', '#4b5563').attr('pointer-events', 'none')\n      .text(branch.data.name + ' (' + branch.children.length + ')');\n  });\n\n  const line = d3.line().curve(d3.curveBundle.beta(0.85));\n  const linkSel = g.append('g').selectAll('path').data(links).join('path')\n    .attr('fill', 'none').attr('stroke', '#b3bcc7').attr('stroke-width', 0.9)\n    .attr('stroke-opacity', 0.7)\n    .attr('d', l => {\n      const from = leafById.get(l.source), to = leafById.get(l.target);\n      return line(from.path(to).map(n => n === rootH ? [0, 0] :\n        polar(n.children ? branchAngles.get(n) : angleOf(n.data.id), n.children ? R * 0.62 : R)));\n    });\n\n  const nodeSel = g.append('g').selectAll('circle').data(leaves).join('circle')\n    .attr('cx', d => polar(angleOf(d.data.id), R)[0])\n    .attr('cy', d => polar(angleOf(d.data.id), R)[1])\n    .attr('r', d => d.data.kind === 'target' ? 6.5 : 3)\n    .attr('fill', d => d.data.kind === 'target' ? tColor(String(d.data.rank)) : '#9aa5b1')\n    .attr('stroke', d => d.data.kind === 'target' ? '#1a202c' : '#fff')\n    .attr('stroke-width', d => d.data.kind === 'target' ? 1.2 : 0.6)\n    .style('cursor', 'pointer').attr('tabindex', 0).attr('role', 'button')\n    .attr('aria-label', d => d.data.title);\n\n  g.append('g').selectAll('text').data(leaves.filter(d => d.data.kind === 'target')).join('text')\n    .attr('text-anchor', 'middle').attr('font-size', 10).attr('fill', '#1a202c').attr('pointer-events', 'none')\n    .attr('transform', d => {\n      const [x, y] = polar(angleOf(d.data.id), R + 20);\n      return `translate(${x},${y})`;\n    })\n    .text((d, i) => 'T' + (i + 1));\n\n  const panel = document.createElement('div');\n  panel.style.cssText = 'margin-top:6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:11px;';\n  wrap.appendChild(panel);\n  const legend = document.createElement('span');\n  legend.style.cssText = 'display:inline-flex;align-items:center;gap:6px;color:#333;flex-wrap:wrap;';\n  legend.innerHTML = '<i style=\"width:9px;height:9px;border-radius:50%;background:#2b6cb0;display:inline-block\"></i>InfoVis target' +\n    '<i style=\"width:9px;height:9px;border-radius:50%;background:#9aa5b1;display:inline-block;margin-left:8px\"></i>VAST citer' +\n    '<span style=\"margin-left:8px;color:#666\">citer \\u2192 target</span>';\n  panel.appendChild(legend);\n\n  const probeOrder = targets.map(t => t.id).concat(vasts.map(v => v.id));\n  const probe = document.createElement('button');\n  probe.setAttribute('data-atlas-probe', '');\n  probe.textContent = 'Cycle paper';\n  probe.style.cssText = 'margin-left:auto;font-size:11px;padding:3px 8px;border:1px solid #ccc;background:#f7f7f7;border-radius:4px;cursor:pointer;';\n  panel.appendChild(probe);\n\n  const readout = document.createElement('div');\n  readout.style.cssText = 'margin-top:6px;font-size:12px;color:#222;min-height:38px;';\n  wrap.appendChild(readout);\n  const titleEl = document.createElement('div');\n  titleEl.style.cssText = 'font-weight:600;color:#1a202c;line-height:1.3;';\n  readout.appendChild(titleEl);\n  const metaEl = document.createElement('div');\n  metaEl.style.cssText = 'display:flex;gap:14px;flex-wrap:wrap;margin-top:3px;color:#555;';\n  readout.appendChild(metaEl);\n  metaEl.appendChild(document.createTextNode('Links in graph: '));\n  const valLinks = document.createElement('span');\n  valLinks.setAttribute('data-atlas-readout', '');\n  valLinks.style.cssText = 'color:#111;font-weight:600;';\n  metaEl.appendChild(valLinks);\n  metaEl.appendChild(document.createTextNode('Role: '));\n  const valKind = document.createElement('span');\n  valKind.style.cssText = 'color:#111;';\n  metaEl.appendChild(valKind);\n\n  function show(nobj) {\n    linkSel.attr('stroke', l => (l.source === nobj.id || l.target === nobj.id) ? '#326963' : '#e3e8ec')\n      .attr('stroke-width', l => (l.source === nobj.id || l.target === nobj.id) ? 1.8 : 0.7)\n      .attr('stroke-opacity', l => (l.source === nobj.id || l.target === nobj.id) ? 1 : 0.4);\n    nodeSel.attr('stroke', d => d.data.id === nobj.id ? '#e11d48' : (d.data.kind === 'target' ? '#1a202c' : '#fff'))\n      .attr('stroke-width', d => d.data.id === nobj.id ? 3 : (d.data.kind === 'target' ? 1.2 : 0.6));\n    titleEl.textContent = nobj.title || nobj.id;\n    valLinks.textContent = String(degree.get(nobj.id) || 0);\n    valKind.textContent = nobj.kind === 'target' ? 'InfoVis target' : 'VAST citer';\n  }\n\n  let idx = -1;\n  probe.addEventListener('click', () => {\n    idx = (idx + 1) % probeOrder.length;\n    show(byId.get(probeOrder[idx]));\n  });\n  nodeSel.on('click', (ev, d) => show(byId.get(d.data.id)));\n  nodeSel.on('keydown', (ev, d) => {\n    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); show(byId.get(d.data.id)); }\n  });\n\n  titleEl.textContent = 'Select a paper to highlight its links.';\n  valKind.textContent = '\\u2014';\n  return () => {};\n}",
+  "status": "succeeded",
+  "error": null,
+  "usage": {
+    "api_calls": 4,
+    "local_cache_hits": 0,
+    "calls": [
+      {
+        "role": "Coordinator",
+        "provider": "deepseek",
+        "requested_model": "deepseek-flash",
+        "prompt_tokens": 1478,
+        "completion_tokens": 483,
+        "total_tokens": 1961,
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 1222,
+        "reasoning_tokens": 301,
+        "served_model": "deepseek-flash"
+      },
+      {
+        "role": "View agent",
+        "provider": "deepseek",
+        "requested_model": "deepseek-flash",
+        "prompt_tokens": 6530,
+        "completion_tokens": 2954,
+        "total_tokens": 9484,
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 6274,
+        "served_model": "deepseek-flash"
+      },
+      {
+        "role": "View agent",
+        "provider": "deepseek",
+        "requested_model": "deepseek-flash",
+        "prompt_tokens": 9513,
+        "completion_tokens": 3107,
+        "total_tokens": 12620,
+        "prompt_cache_hit_tokens": 6272,
+        "prompt_cache_miss_tokens": 3241,
+        "served_model": "deepseek-flash"
+      },
+      {
+        "role": "View agent",
+        "provider": "deepseek",
+        "requested_model": "deepseek-flash",
+        "prompt_tokens": 9666,
+        "completion_tokens": 3020,
+        "total_tokens": 12686,
+        "prompt_cache_hit_tokens": 6400,
+        "prompt_cache_miss_tokens": 3266,
+        "served_model": "deepseek-flash"
+      }
+    ]
+  },
+  "models": {
+    "Coordinator": "deepseek-flash",
+    "View agent": "deepseek-flash"
+  },
+  "delegation": {
+    "data": "reuse",
+    "analysis_task": "Reuse the latest successful network_nodes and network_edges results unchanged: the same three InfoVis target papers plus every VAST paper citing them, and the same directed citation edges from VAST citing papers to InfoVis cited papers. Do not run new SQL. For grouping, use the existing track column on nodes. For selection, compute each paper's link count from the reused edge rows as the number of incident directed links.",
+    "view_task": "Replace the force-directed layout with a radial hierarchical edge bundling layout while preserving exactly the same papers, the same directed links and edge direction. Group papers by conference track into radial hierarchy branches. Allow selecting a paper to highlight its incident links and show its title and link count in a tooltip or detail panel.",
+    "docs_query": "radial hierarchical edge bundling track grouping directed links selection highlight tooltip link count"
+  },
+  "columns": {
+    "top_three_infovis_by_distinct_vast_citers": [
+      "doi",
+      "title",
+      "vast_citer_count"
+    ],
+    "network_nodes": [
+      "doi",
+      "title",
+      "track",
+      "node_role",
+      "vast_citer_count",
+      "target_rank"
+    ],
+    "network_edges": [
+      "citing_id",
+      "citing_title",
+      "cited_id",
+      "source"
+    ]
+  },
+  "scope": "The first result ranks all InfoVis papers in works by the number of distinct VAST papers that cite them, taking the top three with DOI tie-breaking. The node and edge results show exactly those three InfoVis papers plus every distinct VAST paper citing any of them, with directed citation edges from each citing VAST paper to the cited InfoVis target.",
+  "data_run_id": "cd229cb13ab345b2",
+  "finished_at": "2026-12-07T10:36:33.911+00:00",
+  "interaction_check": {
+    "action": "click",
+    "table": "network_edges",
+    "where": {
+      "cited_id": "10.1109/tvcg.2017.2744158"
+    }
+  },
+  "reviewed_from": "a5fbe1078bea4086"
+}

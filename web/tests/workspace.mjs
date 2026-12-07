@@ -8,6 +8,7 @@ import { chromium } from "playwright-core";
 const question = "Inspect the test rows";
 const fixture = {
   thread_id: "ui-test",
+  collection: "nju",
   run_id: "view1",
   question,
   title: "Two rows",
@@ -147,7 +148,7 @@ try {
     const [original, retry] = submissions;
     assert.ok(retry.request_id && retry.request_id !== original.request_id);
     assert.deepEqual(retry, {
-      question: failed.question, request_id: retry.request_id, retry_view_of: failed.run_id,
+      question: failed.question, request_id: retry.request_id, retry_view_of: failed.run_id, collection: "nju",
     });
     await page.close();
   }

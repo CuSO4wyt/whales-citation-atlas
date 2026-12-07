@@ -53,7 +53,7 @@ class CompletionCacheTests(unittest.TestCase):
         self.assertEqual(sum(c["total_tokens"] for c in first["usage"]["calls"]), 90)
         self.assertEqual(second["usage"], {"api_calls": 0, "local_cache_hits": 3, "calls": []})
         self.assertEqual(first["datasets"], second["datasets"])
-        self.assertEqual(second["datasets"]["counts"], [{"n": 58}])
+        self.assertEqual(second["datasets"]["counts"], [{"n": data.catalog()["seed_count"]}])
         self.assertEqual(first["models"], second["models"])
         self.assertEqual(sum(e["tool"] == "model_cache" for e in second["events"]), 3)
         self.assertEqual(self.api.call_count, 3)

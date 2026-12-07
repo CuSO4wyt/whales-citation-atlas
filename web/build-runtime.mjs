@@ -30,7 +30,8 @@ for (const file of files.filter((f) => f.endsWith(".json"))) {
   const run = JSON.parse(await readFile(folder + "/" + file, "utf8"));
   if (run.status !== "succeeded") continue;
   const { thread_id, run_id, title, question, created_at } = run;
-  examples.push({ thread_id, run_id, title, question, created_at });
+  const collection = run.collection || (run.dataset_version?.startsWith("Nanjing University") ? "nju" : "vis");
+  examples.push({ collection, thread_id, run_id, title, question, created_at });
   await copyFile(folder + "/" + file, "public/examples/" + run_id + ".json");
 }
 examples.sort((a, b) => a.created_at.localeCompare(b.created_at));

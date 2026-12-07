@@ -34,7 +34,7 @@ class HarnessTests(unittest.TestCase):
 
     def test_observed_counts_and_edges(self):
         with tempfile.TemporaryDirectory() as d:
-            db = data.prepare(Path(d))
+            db = data.prepare(Path(d), "nju")
             result = data.execute(
                 db,
                 "SELECT year, count(*) AS n FROM works WHERE is_seed=1 GROUP BY year ORDER BY year",
@@ -63,6 +63,23 @@ class HarnessTests(unittest.TestCase):
                 data.execute(db, "DELETE FROM works")
             with self.assertRaises(ValueError):
                 data.execute(db, "ATTACH '/tmp/private' AS other")
+
+    def test_old_nju_threads_and_new_vis_threads_query_their_own_collection(self):
+        from concurrent.futures import Future
+        with tempfile.TemporaryDirectory() as d:
+            state = Path(d)
+            databases = {k: data.prepare(state, k) for k in data.COLLECTIONS}
+            store = Store(state / "runs")
+            nju = next(r for r in store.rows.values() if data.collection_for(r) == "nju")
+            for thread, expected in ((nju["thread_id"], "nju"), ("new-vis", "vis")):
+                seen = Future()
+                def inspect(record, old, db, url, save, **kwargs):
+                    seen.set_result((record["collection"], data.execute(db, "SELECT count(*) AS n FROM works WHERE is_seed=1")["rows"][0]["n"]))
+                with patch.object(agents, "run_job", side_effect=inspect):
+                    store.submit(thread, "Count study papers", "test-count", databases, "unused")
+                    self.assertEqual(seen.result(timeout=4), (expected, data.catalog(expected)["seed_count"]))
+            with self.assertRaisesRegex(ValueError, "new session"):
+                store.submit(nju["thread_id"], "Count papers", "conflict", databases, "unused", collection="vis")
 
     def test_state_recovery_and_preservation(self):
         with tempfile.TemporaryDirectory() as d:
@@ -97,7 +114,7 @@ class HarnessTests(unittest.TestCase):
             with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as http:
                 http.store = Store(state / "runs")
                 http.store.save(initial)
-                http.db = data.prepare(state)
+                http.databases = {k: data.prepare(state, k) for k in data.COLLECTIONS}
                 base = f"http://127.0.0.1:{http.server_port}"
                 http.preview_url = base + "/preview.html"
                 threading.Thread(target=http.serve_forever, daemon=True).start()

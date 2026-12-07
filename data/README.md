@@ -1,4 +1,8 @@
-# The analysis sample
+# Citation Atlas collections
+
+The default collection contains [IEEE VIS research papers and internal citations](ieee-vis/README.md). The files in this directory preserve the original NJU HCI sample.
+
+## Nanjing University HCI
 
 The seed set is the complete set returned by OpenAlex for Nanjing University (I881766915), primary-topic subfield Human–Computer Interaction (1709), and publication dates in 2018–2023. It measures this particular OpenAlex classification. A paper with a different primary subfield can still contain HCI research.
 

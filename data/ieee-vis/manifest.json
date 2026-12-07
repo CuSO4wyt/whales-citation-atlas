@@ -1,0 +1,28 @@
+{
+  "dataset": "IEEE VIS research papers",
+  "date_retrieved_utc": "2026-12-07",
+  "years": [
+    2013,
+    2020
+  ],
+  "tracks": [
+    "InfoVis",
+    "SciVis",
+    "VAST"
+  ],
+  "seed_count": 1003,
+  "context_count": 0,
+  "edge_count": 3942,
+  "openalex_matches": 1003,
+  "by_track": {
+    "InfoVis": 361,
+    "SciVis": 249,
+    "VAST": 393
+  },
+  "by_edge_source": {
+    "Both": 3891,
+    "OpenAlex": 30,
+    "VisPubData": 21
+  },
+  "vispubdata_blob": "https://api.github.com/repos/pisenberg/vispubdata/git/blobs/6ae91daee5aa998c8a44afdd064b7ba27b47e648"
+}

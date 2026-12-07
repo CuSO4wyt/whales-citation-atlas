@@ -1,8 +1,8 @@
 # Citation Atlas
 
-Ask a question about Nanjing University's HCI papers, inspect the SQL and rows behind the answer, and revise the visualization in the same conversation. A coordinator, an analyst and a view author make separate model calls. Their tools execute SQL and generated D3 or Observable Plot code against a frozen OpenAlex snapshot.
+Explore 1,003 IEEE VIS papers and 3,942 citations across InfoVis, SciVis and VAST. Ask a question in ordinary language, inspect the SQL and rows behind the answer, and revise the visualization in the same conversation. A coordinator, an analyst and a view author make separate model calls. Their tools execute SQL and generated D3 or Observable Plot code against the selected local collection.
 
-[Narrated walkthrough, 1 min 35 s](demo/walkthrough.mp4) · [System design (PDF)](design/architecture.pdf) · [Recorded runs](examples/runs/) · [Data provenance](data/README.md)
+[Narrated walkthrough](demo/walkthrough.mp4) · [System design (PDF)](design/architecture.pdf) · [Recorded runs](examples/runs/) · [Data provenance](data/README.md)
 
 ## Run the workspace
 
@@ -13,7 +13,20 @@ make configure-deepseek
 make start
 ```
 
-Open **http://127.0.0.1:8765**. Ask a question to use DeepSeek, or select **Saved examples** to inspect a recorded run offline. The backend calls the model directly and runs queries and charts on your machine. You can also use another Chat Completions API or an existing Codex or Claude Code login. [Provider settings](BACKEND.md#model-provider)
+If your system’s `python3` is older than 3.11, use `make start PYTHON=python3.11`. Open **http://127.0.0.1:8765**. Ask a question to use DeepSeek, or select **Saved examples** to inspect a recorded run offline. The backend calls the model directly and runs queries and charts on your machine. You can also use another Chat Completions API or an existing Codex or Claude Code login. [Provider settings](BACKEND.md#model-provider)
+
+## Try the VIS collection
+
+The opening view lets you select a conference year, filter by track and search paper titles. These controls run locally. Open **Saved examples** to follow the first three questions in one session, or enter a new question to run the agents.
+
+| Question | What to inspect |
+| --- | --- |
+| How did the three tracks grow from 2013 through 2020? | [Select a year](http://127.0.0.1:8765/?thread=vis-walkthrough&run=1c6db5b4e3c243c8) for the three publication counts. |
+| Which three InfoVis papers did VAST papers cite most? | [Select a paper in the force layout](http://127.0.0.1:8765/?thread=vis-walkthrough&run=vis-reviewed-force). The most cited has 26 incoming links from VAST papers. |
+| Can I see the same citations grouped by track? | [Open the radial bundle](http://127.0.0.1:8765/?thread=vis-walkthrough&run=vis-reviewed-bundle). Select one of the 68 VAST papers to trace its links to the three InfoVis papers. |
+| Which authors published most across all three tracks? | [Select an author](http://127.0.0.1:8765/?thread=vis-authors&run=vis-authors) to see the count and its breakdown across tracks. |
+
+DeepSeek generated the SQL and chart drafts for all four questions. Local edits to the two network views and the author chart are documented with their original outputs. All four open without an API call. [Validation and model records](examples/vis-validation/README.md)
 
 ## What happens to a question
 
@@ -28,10 +41,11 @@ The production roles use the same tools for new questions. The example SQL and c
 
 ## Data and dependencies
 
-The snapshot covers all 58 works matching the institutional and primary-subfield filters over 2018–2023. It adds 40 shared references for network analysis. Its 250 directed edges point from the citing paper to the cited work. Publication counts use the 58 seed papers. A network can use a smaller, explicitly defined subset to keep links legible.
+IEEE VIS is the default collection. It includes 361 InfoVis, 249 SciVis and 393 VAST research papers presented in 2013–2020. Citation links join papers within this collection. OpenAlex also supplies a worldwide citation count for each paper. Switch to **NJU HCI** on the start screen to explore the original 58 papers and 40 shared references. Each conversation and its saved results use a single collection. [VIS data and inclusion criteria](data/ieee-vis/README.md)
 
 | Component | Use |
 | --- | --- |
+| [VisPubData](https://www.vispubdata.org/) | VIS conference years, tracks, bylines and citations. |
 | [OpenAlex](https://openalex.org/) | Frozen CC0 bibliographic records and citation edges. |
 | Python / SQLite | Local HTTP API, persistent run files, restricted SQL worker. |
 | [DeepSeek API](https://api-docs.deepseek.com/) or another compatible Chat Completions endpoint | Separate model calls for coordination, analysis and chart generation. |
@@ -40,13 +54,15 @@ The snapshot covers all 58 works matching the institutional and primary-subfield
 
 See [backend details](BACKEND.md) and the [frontend README](web/README.md) for model settings, local execution, prerequisites and smoke checks. `make verify` checks snapshot integrity, direction, and backend behavior. The reviewed snapshot ships in the repository. The OpenAlex API is needed only when collecting new data.
 
-## Live DeepSeek evaluation
+## Earlier DeepSeek evaluation on NJU HCI
+
+[Original narrated NJU walkthrough](demo/nju-walkthrough.mp4)
 
 DeepSeek completed three of four full runs. It counted the 58 seed papers by year, answered a follow-up with fresh SQL for median citations, and answered a Chinese question about the topics covered by cited references. Selecting 2022 showed 14 papers and a median of 3.5 citations, which matched an independent calculation from the CSV. The fourth run returned the requested network tables, but three attempts to generate its chart reached the output limit. Two subsequent View calls and the local edits to their outputs are documented separately. [Live run records, browser checks and token usage](examples/deepseek-live/README.md)
 
-After starting the workspace, open **Saved examples** to reopen the annual chart, its median follow-up, the Chinese topic analysis or either reviewed network layout. In the force view, select *Device-free gesture tracking using acoustic signals* to see its 13 citing papers. In the hierarchical bundle, select *QGesture* to highlight its two cross-topic citations. The **Data**, **Query** and **Source** tabs expose the rows, SQL and rendering code behind each saved result. Reopening a saved example uses no model calls. [Open the reviewed force view locally](http://127.0.0.1:8765/?thread=ds-checked-network&run=ds-reviewed-force) · [Open the reviewed bundle locally](http://127.0.0.1:8765/?thread=ds-checked-network&run=ds-reviewed-bundle)
+Choose **NJU HCI**, then open **Saved examples** to reopen the annual chart, its median follow-up, the Chinese topic analysis or either reviewed network layout. In the force view, select *Device-free gesture tracking using acoustic signals* to see its 13 citing papers. In the hierarchical bundle, select *QGesture* to highlight its two cross-topic citations. The **Data**, **Query** and **Source** tabs expose the rows, SQL and rendering code behind each saved result. Reopening a saved example uses no model calls. [Open the reviewed force view locally](http://127.0.0.1:8765/?thread=ds-checked-network&run=ds-reviewed-force) · [Open the reviewed bundle locally](http://127.0.0.1:8765/?thread=ds-checked-network&run=ds-reviewed-bundle)
 
-## Earlier CLI evaluations
+## Earlier CLI evaluations on NJU HCI
 
 | What a reviewer can try | Evidence |
 | --- | --- |

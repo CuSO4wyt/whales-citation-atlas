@@ -2,7 +2,8 @@
 const normalize = value => String(value).normalize("NFC").replace(/\s+/g, " ").trim();
 
 function expectedReadout(check, datasets) {
-  const {table, where = {}, column} = check;
+  const {table, column} = check;
+  let where = check.where ?? {};
   if (!Object.hasOwn(datasets, table) || !Array.isArray(datasets[table])) {
     throw Error("interaction_check.table must name a returned SQL table.");
   }
@@ -10,6 +11,12 @@ function expectedReadout(check, datasets) {
     throw Error("interaction_check.where must contain equality filters keyed by result columns.");
   }
   const rows = datasets[table];
+  // Models also express a single equality as {column: "author", value: "..." }.
+  if (rows.length && Object.keys(where).length === 2 && Object.hasOwn(where, "value") &&
+      typeof where.column === "string" && Object.hasOwn(rows[0], where.column) &&
+      !(Object.hasOwn(rows[0], "column") && Object.hasOwn(rows[0], "value"))) {
+    where = {[where.column]: where.value};
+  }
   const fields = Object.keys(where);
   if (column !== undefined) fields.push(column);
   for (const field of fields) {

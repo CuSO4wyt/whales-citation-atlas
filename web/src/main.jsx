@@ -2,7 +2,17 @@ import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { mountView } from "./render.js";
 import "./style.css";
-import sample from "../../data/manifest.json";
+import CollectionBrowser from "./CollectionBrowser";
+import nju from "../../data/manifest.json";
+import vis from "../../data/ieee-vis/manifest.json";
+
+const collections = {
+  vis: { title: "IEEE VIS research papers", subtitle: "InfoVis, SciVis and VAST", period: "VisPubData + OpenAlex · 2013–2020", sample: vis },
+  nju: { title: "Nanjing University HCI papers", subtitle: "Human–Computer Interaction", period: "OpenAlex · 2018–2023", sample: nju },
+};
+function recordCollection(r) {
+  return r?.collection || (r?.dataset_version?.startsWith("Nanjing University") ? "nju" : undefined);
+}
 
 const uid = () => crypto.randomUUID();
 const params = new URLSearchParams(location.search);
@@ -15,9 +25,10 @@ const statusName = (s) =>
     queued: "Queued",
     running: "Running",
   })[s] || s;
-function position(thread, run) {
+function position(thread, run, collection) {
   const url = new URL(location.href);
   url.searchParams.set("thread", thread);
+  url.searchParams.set("collection", collection);
   if (run) url.searchParams.set("run", run);
   else url.searchParams.delete("run");
   history.replaceState(null, "", url);
@@ -327,9 +338,10 @@ function Result({ record, onRetry, retryDisabled }) {
   );
 }
 function App() {
+  const [chosen, setChosen] = useState(() => params.get("collection") === "nju" ? "nju" : "vis");
   const [saved, setSaved] = useState([]);
   const [thread, setThread] = useState(
-    () => params.get("thread") || localStorage.getItem("atlas-thread") || uid(),
+    () => params.get("thread") || localStorage.getItem("atlas-thread-v2") || uid(),
   );
   const [selected, setSelected] = useState(() => params.get("run") || "");
   const [runs, setRuns] = useState([]);
@@ -338,7 +350,7 @@ function App() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [offline, setOffline] = useState(false);
-  const [gallery, setGallery] = useState(false);
+  const [gallery, setGallery] = useState(() => window.innerWidth > 750);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const formRef = useRef(null);
@@ -346,6 +358,11 @@ function App() {
   const request = useRef(null),
     generation = useRef(0);
   const submittedRun = useRef(null);
+  const collection = recordCollection(record) || recordCollection(runs[0]) || chosen;
+  const info = collections[collection];
+  const paperCount = info.sample.seed_count.toLocaleString("en-US");
+  const edgeCount = info.sample.edge_count.toLocaleString("en-US");
+  const galleryItems = saved.filter(s => s.collection === collection);
   const revision = () => setRefresh((v) => v + 1);
   useEffect(() => {
     json("/examples/index.json")
@@ -354,7 +371,7 @@ function App() {
   }, []);
   useEffect(() => {
     let alive = true;
-    localStorage.setItem("atlas-thread", thread);
+    localStorage.setItem("atlas-thread-v2", thread);
     async function load() {
       let list = [];
       try {
@@ -391,7 +408,9 @@ function App() {
     };
   }, [thread, selected, refresh, busy, saved]);
   useEffect(() => {
-    position(thread, selected);
+    position(thread, selected, collection);
+  }, [thread, selected, collection]);
+  useEffect(() => {
     if (!selected) {
       setRecord(null);
       setOffline(false);
@@ -423,6 +442,7 @@ function App() {
           return;
         }
       }
+      if (recordCollection(r)) setChosen(recordCollection(r));
       setRecord(r);
       setOffline(cache);
       if (cache) setError("");
@@ -437,7 +457,8 @@ function App() {
       clearTimeout(poll);
     };
   }, [selected, thread]);
-  function choose(t, id = "") {
+  function choose(t, id = "", nextCollection = collection) {
+    setChosen(nextCollection);
     generation.current++;
     request.current = null;
     submittedRun.current = null;
@@ -448,7 +469,7 @@ function App() {
     setDraft("");
     setOffline(false);
     setBusy(false);
-    setGallery(false);
+    setGallery(window.innerWidth > 750);
     setHistoryOpen(false);
     setError("");
     if (thread === t && selected === id) revision();
@@ -461,7 +482,7 @@ function App() {
     if (!question || sending || busy || offline) return;
     const gen = generation.current;
     if (request.current?.question !== question || request.current?.retry_view_of !== retryViewOf)
-      request.current = { question, request_id: uid(), retry_view_of: retryViewOf };
+      request.current = { question, request_id: uid(), retry_view_of: retryViewOf, collection };
     setSending(true);
     setError("");
     try {
@@ -507,7 +528,7 @@ function App() {
   ));
   return (
     <>
-      <header>
+      <header className="appbar">
         <a
           className="brand"
           href="./"
@@ -517,75 +538,86 @@ function App() {
           }}
           aria-label="Atlas home"
         >
-          <svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="7" fill="#224c46" />
-            <path
-              d="M6 24 14 7h4l8 17h-4l-2-4H12l-2 4zm7-7h6l-3-7z"
-              fill="#fcfaf3"
-            />
-          </svg>
           <span>Citation Atlas</span>
         </a>
         <div className="header-actions">
-          {saved.length > 0 && (
-            <button
-              aria-expanded={gallery}
-              onClick={() => setGallery(!gallery)}
-            >
-              <Icon name="library" size={16} />
-              Saved examples
-            </button>
-          )}
           <button onClick={newSession}>
             <Icon name="plus" size={16} />
             New session
           </button>
         </div>
       </header>
-      {gallery && (
-        <nav className="gallery" aria-label="Saved examples">
-          {saved.map((s) => (
-            <button
-              key={s.run_id}
-              onClick={() => {
-                if (s.run_id === selected) {
-                  setGallery(false);
-                  return;
-                }
-                choose(s.thread_id, s.run_id);
-              }}
-            >
-              {s.title || s.question}
-              <Icon name="arrow" size={15} />
-            </button>
-          ))}
-        </nav>
-      )}
-      <div className={selected ? "layout" : "layout landing"}>
-        {selected && <aside>
+      <div className="layout">
+        <aside>
           <div className="data-scope">
-            <h2>Nanjing University</h2>
-            <p>Human–Computer Interaction</p>
-            <span className="data-meta">
-              OpenAlex <b>·</b> 2018–2023
-            </span>
-            <div className="coverage">
-              {sample.seed_count} papers <b>·</b> {sample.context_count} shared
-              references
+            <label className="collection-choice">Collection
+              <select value={collection} onChange={e => choose(uid(), "", e.target.value)}>
+                <option value="vis">IEEE VIS</option><option value="nju">NJU HCI</option>
+              </select>
+            </label>
+            <div className="collection-meta">
+              <span>{info.period.split(" · ")[0]} · <time>{info.period.split(" · ")[1]}</time></span>
+              <dl><dt>Research papers</dt><dd>{paperCount}</dd><dt>Citation links</dt><dd>{edgeCount}</dd></dl>
             </div>
           </div>
-          <div className="history">
-            <div className="history-head">
-              <span>Questions in this session</span>
-            </div>
-            {historyRows.length ? (
-              historyRows
-            ) : (
-              <p className="muted">Your analyses will appear here.</p>
-            )}
-          </div>
-        </aside>}
+          {galleryItems.length > 0 && <section className="saved-views">
+            <button className="side-heading" onClick={() => setGallery(!gallery)} aria-expanded={gallery}>
+              Saved examples <span aria-hidden="true">{gallery ? "▾" : "▸"}</span>
+            </button>
+            {gallery && <nav className="gallery" aria-label="Saved examples">
+              {galleryItems.map(s => <button key={s.run_id} aria-current={s.run_id === selected ? "page" : undefined}
+                onClick={() => choose(s.thread_id,s.run_id,s.collection)}>{s.title || s.question}</button>)}
+            </nav>}
+          </section>}
+          {historyRows.length > 0 && <div className="history">
+            <h2 className="side-heading">Session history</h2>{historyRows}
+          </div>}
+        </aside>
         <main className="workspace">
+          {offline ? (
+            <div className="saved-info">
+              You are viewing a saved run.{" "}
+              <button onClick={newSession}>
+                Start a live session <Icon name="arrow" size={14} />
+              </button>
+            </div>
+          ) : (
+            <form className="composer" onSubmit={(e) => {
+              e.preventDefault();
+              submit(draft.trim());
+            }}>
+              <label className="sr-only" htmlFor="question">{record ? "Follow-up question" : "Your question"}</label>
+              <textarea
+                id="question"
+                rows="1"
+                ref={formRef}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder={
+                  record
+                    ? "Ask a follow-up…"
+                    : "Ask about these papers…"
+                }
+                onKeyDown={(e) => {
+                  if ((e.metaKey || e.ctrlKey) && e.key === "Enter")
+                    e.currentTarget.form.requestSubmit();
+                }}
+              />
+              <div className="composer-foot">
+                {record && selected !== runs.filter((r) => r.status === "succeeded").at(-1)?.run_id && runs.some((r) => r.status === "succeeded") && (
+                  <span>Follow-ups use the latest completed result.</span>
+                )}
+                <button
+                  type="submit"
+                  disabled={!draft.trim() || sending || busy}
+                >
+                  {busy ? "Running…" : "Run analysis"}
+                  <Icon name="arrow" size={16} />
+                </button>
+              </div>
+            </form>
+          )}
+
           {selected && runs.length > 0 && <button
             className="mobile-history"
             aria-expanded={historyOpen}
@@ -612,58 +644,12 @@ function App() {
               retryDisabled={sending || busy}
             />
           ) : (
-            <div className="collection">
-              <h1>Nanjing University HCI papers</h1>
-              <p>OpenAlex, 2018–2023 · {sample.seed_count} papers · {sample.context_count} shared references</p>
-            </div>
+            <CollectionBrowser key={collection} collection={collection} title={info.title} />
           )}
           {error && (
             <p role="alert" className="error system-error">
               {error}
             </p>
-          )}
-          {offline ? (
-            <div className="saved-info">
-              You are viewing a saved run.{" "}
-              <button onClick={newSession}>
-                Start a live session <Icon name="arrow" size={14} />
-              </button>
-            </div>
-          ) : (
-            <form className="composer" onSubmit={(e) => {
-              e.preventDefault();
-              submit(draft.trim());
-            }}>
-              <label className="sr-only" htmlFor="question">{record ? "Follow-up question" : "Your question"}</label>
-              <textarea
-                id="question"
-                rows="2"
-                ref={formRef}
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder={
-                  record
-                    ? "Ask a follow-up or change this view…"
-                    : "Ask about these papers or their citations…"
-                }
-                onKeyDown={(e) => {
-                  if ((e.metaKey || e.ctrlKey) && e.key === "Enter")
-                    e.currentTarget.form.requestSubmit();
-                }}
-              />
-              <div className="composer-foot">
-                {record && selected !== runs.filter((r) => r.status === "succeeded").at(-1)?.run_id && runs.some((r) => r.status === "succeeded") && (
-                  <span>Follow-ups use the latest completed result.</span>
-                )}
-                <button
-                  type="submit"
-                  disabled={!draft.trim() || sending || busy}
-                >
-                  {busy ? "Running…" : "Run analysis"}
-                  <Icon name="arrow" size={16} />
-                </button>
-              </div>
-            </form>
           )}
         </main>
       </div>

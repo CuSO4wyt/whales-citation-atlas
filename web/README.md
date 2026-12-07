@@ -4,6 +4,8 @@ From the repository root, run `npm ci --prefix web && npm run build --prefix web
 
 A question starts a versioned run. The history shows each attempt, including failed ones. A follow-up uses the latest successful run in that session. The Chart, Data, Query and Source tabs use artifacts from the selected run. Open Run activity to inspect the recorded tool calls.
 
+The workspace takes its layout cue from Voyager 2 (CHI 2017, Figure 1). A persistent data panel sits next to the current view. The opening chart filters a browsable paper index. Selecting a year, narrowing the conference track and searching titles all run locally. [Voyager 2, UW Interactive Data Lab](https://idl.uw.edu/papers/voyager2)
+
 ## Generated visualizations
 
 Each view defines `render(root, datasets, {d3, Plot})`. The same renderer serves the chart tab and automated preview. The view receives the complete named data results and the installed D3 7.9.0 and Observable Plot 0.6.17 libraries. The host never evaluates the generated source. An iframe with an opaque origin executes it under a restrictive content security policy. Each new view gets a fresh frame.
