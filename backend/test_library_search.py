@@ -20,12 +20,14 @@ class LibrarySearchTests(unittest.TestCase):
         self.assertIn("path", by_api["d3.hierarchy"])
         self.assertIn("d3.curveBundle", by_api)
 
-    def test_radial_terms_keep_the_hierarchical_route_available(self):
-        hits = agents.library_search("radial layered edge bundling hierarchical edge bundling citation network layout directed edges year layers")
-        self.assertEqual({x["API"] for x in hits}, {
-            "d3.hierarchy", "d3.hierarchy(...).path", "d3.cluster", "d3.lineRadial", "d3.curveBundle"
-        })
-        self.assertEqual(agents.network_layout({"view_layout":"other", "view_task":"Heatmap of the previous network"}), "other")
+    def test_layout_api_search_uses_the_names_requested_by_the_agent(self):
+        for terms, expected in [
+            ("directed flows d3.chordDirected d3.ribbonArrow", {"d3.chordDirected", "d3.ribbonArrow"}),
+            ("area enclosures d3.pack d3.hierarchy", {"d3.pack", "d3.hierarchy"}),
+        ]:
+            hits = agents.library_search(terms)
+            self.assertLessEqual(expected, {hit["API"] for hit in hits[:2]})
+            self.assertEqual(hits[0]["API"], next(t for t in terms.split() if t.startswith("d3.")))
 
     def test_plot_returns_a_usage_example_and_drops_unrelated_results(self):
         hits = agents.library_search("Plot.barY vertical bar chart")

@@ -48,7 +48,8 @@ function edgePicker(group, paths, hits, selections) {
 // The caller draws its nodes from these same layout objects. Both SVG strokes
 // get their geometry from a single path, even when a force simulation moves.
 export function networkEdges(layer, rows, {source, target, layout = "links", width = 2,
-  color = "currentColor", attach, directed = false, bend, strength = 0.80}) {
+  color = "currentColor", attach, directed = false, bend, strength = 0.80, path, endpointInset = 18}) {
+  // Saved sessions can still request the older named route. New views pass their computed path.
   const bundled = layout === "bundle";
   const curve = line().curve(curveBundle.beta(strength));
   const targets = new Map();
@@ -80,7 +81,7 @@ export function networkEdges(layer, rows, {source, target, layout = "links", wid
     // than one pixel apart. Fan them out perpendicular to that node axis.
     let curvature = bend ?? 0.18;
     let maxLift = Infinity;
-    if (!bundled && bend == null && rows.length > 1) {
+    if (!path && !bundled && bend == null && rows.length > 1) {
       const first = source(rows[0]);
       const horizontal = rows.every(row => source(row)?.y === first?.y && target(row)?.y === first?.y);
       const vertical = rows.every(row => source(row)?.x === first?.x && target(row)?.x === first?.x);
@@ -92,7 +93,7 @@ export function networkEdges(layer, rows, {source, target, layout = "links", wid
         if (extent > 0) maxLift = extent * 0.55;
       }
     }
-    paths.each(function(row, i) {
+    function defaultPath(row) {
       const a = source(row), b = target(row);
       if (![a?.x, a?.y, b?.x, b?.y].every(Number.isFinite))
         throw Error("Each edge needs its source and target from the positioned nodes.");
@@ -128,7 +129,23 @@ export function networkEdges(layer, rows, {source, target, layout = "links", wid
         const cx = (a.x+b.x)/2 - dy*turn, cy = (a.y+b.y)/2 + dx*turn;
         d = `M${a.x},${a.y}Q${cx},${cy} ${b.x},${b.y}`;
       }
+      return d;
+    }
+    paths.each(function(row, i) {
+      const d = path ? path(row, i) : defaultPath.call(this, row);
+      if (typeof d !== "string" || !d.trim() || /NaN|Infinity/.test(d))
+        throw Error("Supply a finite SVG path for each visible connection.");
       this.setAttribute("d", d);
+      if (path) {
+        const checkEndpoint = (node, distance, name) => {
+          if (!Number.isFinite(node?.x) || !Number.isFinite(node?.y)) return;
+          const p = this.getPointAtLength(distance);
+          if (Math.hypot(p.x - node.x, p.y - node.y) > endpointInset + 1)
+            throw Error("The generated connection misses its " + name + " node. Start and end the path at the positioned nodes; intermediate points control its shape.");
+        };
+        checkEndpoint(source ? source(row) : row.source, 0, "source");
+        checkEndpoint(target ? target(row) : row.target, this.getTotalLength(), "target");
+      }
       hitNodes[i].setAttribute("d", d);
       if (directed) {
         const at = this.getTotalLength() * 0.78;

@@ -19,12 +19,13 @@ const send = (ok, error) =>
     },
     "*",
   );
+let renderLines = [];
 const fail = (reason) => {
   clearInterval(timer);
-  send(
-    false,
-    String(reason?.message || reason || "Rendering failed").slice(0, 350),
-  );
+  const message = String(reason?.message || reason || "Rendering failed").slice(0, 350);
+  const line = reason?.stack?.match(/atlas-generated-view\.js:(\d+):\d+/)?.[1];
+  const at = line && renderLines[Number(line) - 1];
+  send(false, at ? message + "\nGenerated line " + line + ": " + at.trim().slice(0, 200) : message);
 };
 
 // The same small DOM helpers are available in preview and in the published view.
@@ -63,6 +64,7 @@ function makeRowSelection(datasets, panel, {table, key, fields, action = "click"
   }
   const rowKey = row => JSON.stringify(Object.fromEntries(key.map(f => [f, row[f]])));
   const index = new Map(rows.map(row => [rowKey(row), row]));
+  const originals = new Set(rows);
   if (index.size !== rows.length) throw Error("selectRows needs a unique key per SQL row.");
   // A layout may supply the whole chart wrapper. Replace only our own readout.
   const detail = document.createElement("div");
@@ -72,7 +74,14 @@ function makeRowSelection(datasets, panel, {table, key, fields, action = "click"
   let current;
   return (control, datum) => {
     const el = control.node?.() ?? control;
-    const id = rowKey(datum);
+    // Layouts often wrap the underlying SQL record while computing positions.
+    // Match only an actual record from this table when its key is absent on the wrapper.
+    let record = datum;
+    if (datum && !key.every(f => Object.hasOwn(datum, f))) {
+      const embedded = [datum.row, datum.data].filter(value => originals.has(value));
+      if (new Set(embedded).size === 1) record = embedded[0];
+    }
+    const id = rowKey(record);
     const row = index.get(id);
     if (!row) throw Error("No SQL row matches this mark: " + id);
     el.dataset.atlasKey = id;
@@ -107,28 +116,44 @@ function makeRowSelection(datasets, panel, {table, key, fields, action = "click"
 // Generated render functions can use these frame-local helpers directly too.
 Object.assign(window, {bindRow, showRow});
 
-window.addEventListener("error", (event) => fail(event.message));
+window.addEventListener("error", (event) => fail(event.error || event.message));
 window.addEventListener("unhandledrejection", (event) => fail(event.reason));
 window.addEventListener("pagehide", () => {
   if (typeof dispose === "function") dispose();
 });
+// Fit a computed point layout as a group so distinct positions stay distinct.
+function fitPoints(points, {width, height, padding = 24}) {
+  if (!points.length) return points;
+  const [left, right] = d3.extent(points, p => p.x);
+  const [top, bottom] = d3.extent(points, p => p.y);
+  const sx = right > left ? Math.max(1, width - 2 * padding) / (right - left) : Infinity;
+  const sy = bottom > top ? Math.max(1, height - 2 * padding) / (bottom - top) : Infinity;
+  const scale = Math.min(sx, sy);
+  for (const point of points) {
+    point.x = width / 2 + (point.x - (left + right) / 2) * (Number.isFinite(scale) ? scale : 1);
+    point.y = height / 2 + (point.y - (top + bottom) / 2) * (Number.isFinite(scale) ? scale : 1);
+  }
+  return points;
+}
+
 window.addEventListener("message", async (event) => {
   if (event.source !== parent || event.data?.type !== "atlas-draw") return;
   const { source, datasets } = event.data;
   const selectRows = (panel, spec, onSelect) => makeRowSelection(datasets, panel, spec, onSelect);
   Object.assign(window, {selectRows, networkEdges});
   // The source executes in this opaque-origin, network-restricted frame only.
+  renderLines = source.split("\n");
   const script = document.createElement("script");
   script.textContent =
     source +
-    '\n;window.__atlasRender = typeof render === "function" ? render : undefined;';
+    '\n;window.__atlasRender = typeof render === "function" ? render : undefined;\n//# sourceURL=atlas-generated-view.js';
   try {
     document.body.appendChild(script);
     if (typeof window.__atlasRender !== "function")
       throw new Error(
         "The view must define render(root, datasets, {d3, Plot}).",
       );
-    dispose = await window.__atlasRender(root, datasets, { d3, Plot, bindRow, showRow, selectRows, networkEdges,
+    dispose = await window.__atlasRender(root, datasets, { d3, Plot, bindRow, showRow, selectRows, networkEdges, fitPoints,
       infoGraphic: (container, spec) => infoGraphic(container, datasets, selectRows, spec) });
     if (dispose instanceof Node && !root.contains(dispose))
       root.append(dispose);

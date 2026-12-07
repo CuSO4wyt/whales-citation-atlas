@@ -62,7 +62,8 @@ async function operate(frame, target, action) {
       return null;
     const matrix = el.getScreenCTM();
     const length = el.getTotalLength();
-    if (!matrix || !length) return null;
+    if (!matrix) return null;
+    if (!length) return {collapsed: true, geometry: el.getAttribute("d")};
     const scale = Math.max(Math.hypot(matrix.a, matrix.b), Math.hypot(matrix.c, matrix.d));
     const steps = Math.max(8, Math.min(240, Math.ceil(length * scale / 2)));
     // Find the middle of a reachable stretch. Use actual screen pixels because
@@ -91,8 +92,10 @@ async function operate(frame, target, action) {
     return getComputedStyle(el).fill === "none" || el instanceof SVGLineElement ? {blocked:true} : null;
   }, box);
   try {
+    if (hit?.collapsed) throw Error("The selectable path has zero length: " + hit.geometry +
+      ". Fit the computed layout into the viewport as a group (fitPoints); clipping individual positions can collapse multiple marks onto one point.");
     if (hit?.blocked) throw Error("No reachable stretch for a real pointer " + action + " on " +
-      await target.getAttribute("data-atlas-key") + ". Check the edge endpoints and overlapping hit strokes.");
+      await target.getAttribute("data-atlas-key") + ". Use the shared networkEdges picker for thin strokes. Check for moving marks, clipped coordinates and overlays above the hit target.");
     if (hit) {
       const mouse = frame.owner().page().mouse;
       if (action === "hover") await mouse.move(hit.x, hit.y);
@@ -105,7 +108,7 @@ async function operate(frame, target, action) {
   }
 }
 
-async function checkRowSelection(frame, check, datasets, sweep) {
+async function checkRowSelection(frame, check, datasets, sweep, allRows = false) {
   const {table, columns, where} = check;
   const rows = datasets[table];
   if (!Array.isArray(rows) || !rows.length || !Array.isArray(columns) || !columns.length ||
@@ -120,6 +123,12 @@ async function checkRowSelection(frame, check, datasets, sweep) {
   const keys = await frame.locator("[data-atlas-key]").evaluateAll(els =>
     els.map(el => el.getAttribute("data-atlas-key")));
   const bindings = keys.map(raw => ({raw, key: JSON.parse(raw)}));
+  if (allRows) {
+    const keyOf = row => JSON.stringify(fields.map(field => row[field]));
+    const bound = new Set(bindings.map(({key}) => keyOf(key)));
+    if (bindings.length !== rows.length || bound.size !== rows.length || rows.some(row => !bound.has(keyOf(row))))
+      throw Error("Bind one selectable mark per SQL record in " + table + ", using its unique key.");
+  }
   const initial = bindings.filter(b => sameKey(b.key, where));
   if (initial.length !== 1) throw Error("Expected one selectable mark bound to " + JSON.stringify(where) +
     "; found " + initial.length + ". Call bindRow on each selectable mark with its actual key.");
@@ -167,7 +176,7 @@ async function checkRowSelection(frame, check, datasets, sweep) {
   }
 }
 
-async function checkInteraction(page, check, datasets, sweep = false) {
+async function checkInteraction(page, check, datasets, sweep = false, required = null) {
   const frame = page.frameLocator('iframe[title="Interactive analysis result"]');
   const panel = frame.locator("[data-atlas-selection]");
   // The mounted row picker already declares its SQL table, keys and readouts.
@@ -176,13 +185,16 @@ async function checkInteraction(page, check, datasets, sweep = false) {
     ["click", "hover", "enter"].includes(check.action) && await panel.count() === 1 &&
     JSON.parse(await panel.getAttribute("data-atlas-selection")).table === check.table &&
     await frame.locator("[data-atlas-probe]").count() === 0;
-  if (check.action === "select_rows" || mountedRowPicker) {
+  const planned = required && datasets[required.table]?.length ? required : null;
+  if (planned || check.action === "select_rows" || mountedRowPicker) {
     if (await panel.count() !== 1) throw Error("Call selectRows once for the main selection and attach its marks.");
     const spec = JSON.parse(await panel.getAttribute("data-atlas-selection"));
+    if (planned && (spec.table !== planned.table || !planned.columns.every(f => spec.columns.includes(f))))
+      throw Error("Selecting a record must show " + planned.table + " fields: " + planned.columns.join(", ") + ".");
     const control = frame.locator("[data-atlas-key]").first();
     if (!await control.count()) throw Error("Attach selectable marks to their actual data rows.");
     const where = JSON.parse(await control.getAttribute("data-atlas-key"));
-    return checkRowSelection(frame, {...spec, where}, datasets, sweep);
+    return checkRowSelection(frame, {...spec, where}, datasets, sweep, Boolean(planned));
   }
   if ("columns" in check) return checkRowSelection(frame, check, datasets, sweep);
   const expected = expectedReadout(check, datasets);

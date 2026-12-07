@@ -11,7 +11,7 @@ from unittest.mock import patch
 from . import agents, completion_cache, data
 
 
-PLAN = {"data": "query", "analysis_task": "Count papers", "view_task": "Show count", "docs_query": "bar"}
+PLAN = {"view_layout":"custom", "readout":None, "data": "query", "analysis_task": "Count papers", "view_task": "Show count", "docs_query": "bar"}
 QUERY = {"queries": {"counts": "SELECT count(*) AS n FROM works WHERE is_seed=1"}, "scope": "Seed papers"}
 VIEW = {"interaction_check": {"action":"click","table":"counts","column":"n"}, "title": "Count", "summary": "Seed papers", "source": "function render(root, d) {root.innerHTML='<button data-atlas-probe>Total</button><output data-atlas-readout></output>'; root.firstChild.onclick=()=>root.lastChild.textContent=d.counts[0].n}"}
 
@@ -181,6 +181,32 @@ class CompletionCacheTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "busy"):
             agents.run_job(retry, None, self.db, "fixture", lambda _: None, retry_view=fresh)
         self.assertEqual(self.api.call_count, 1)
+
+    def test_local_chart_edit_is_cached_as_a_replayable_full_view(self):
+        self.replies["View agent"] = [VIEW, {"edits":[{"find":"Total</button>","replace":"Papers</button>"}]}]
+        self.preview.side_effect = [ValueError("Wrong label"), "Rendered"]
+        fixed = self.run_question()
+        self.assertIn("Papers</button>", fixed["source"])
+        self.preview.side_effect = None
+        repeated = self.run_question()
+        self.assertEqual(repeated["source"], fixed["source"])
+        self.assertEqual(repeated["usage"]["api_calls"], 0)
+
+    def test_custom_view_can_look_up_another_api_before_publication(self):
+        self.replies["View agent"] = [{"lookup": "d3.chordDirected"}, VIEW]
+        result = self.run_question()
+        self.assertEqual(result["usage"]["api_calls"], 4)
+        self.assertEqual(len([event for event in result["events"] if event["tool"] == "search_docs"]), 2)
+        self.assertEqual(self.run_question()["usage"]["api_calls"], 0)
+
+    def test_sql_is_repaired_if_the_planned_readout_field_is_missing(self):
+        readout = {"table": "counts", "columns": ["n"]}
+        self.replies["Coordinator"] = {**PLAN, "readout": readout}
+        self.replies["Analyst"] = [{"queries": {"counts": "SELECT 10 AS other"}}, QUERY]
+        result = self.run_question()
+        self.assertEqual(result["usage"]["api_calls"], 4)
+        self.assertEqual(self.preview.call_args.kwargs["readout"], readout)
+        self.assertEqual(result["interaction_check"], {"action": "select_rows"})
 
     def test_count_is_displayed_without_a_chart_generation_call(self):
         self.replies["Coordinator"] = {**PLAN, "view_layout": "metric"}

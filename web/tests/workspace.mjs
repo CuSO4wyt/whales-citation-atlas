@@ -246,17 +246,31 @@ try {
       addEventListener("message",listener);
       window.postMessage({type:"render-preview",...payload}, "*");
     }),{source, datasets});
-    assert.equal(result.ok,true);
+    assert.equal(result.ok,true,result.error);
   }
   const drawLinks = source => drawView(p, source, {links});
   await drawLinks(linkChart);
   await selectionChecks.checkInteraction(p,check,{links});
+  const fitted = linkChart.replace("{d3,bindRow,showRow}", "{d3,bindRow,showRow,fitPoints}")
+    .replace("const panel=", "const pts=fitPoints([{x:-900,y:500},{x:-700,y:500}],{width:300,height:160,padding:20}); if(pts[0].x!==20 || pts[1].x!==280 || pts[0].y!==80) throw Error('Lost layout separation'); const panel=");
+  await drawLinks(fitted);
   const managed = linkChart.replace("{d3,bindRow,showRow}", "{d3,selectRows}")
     .replace('    svg.selectAll', '    const attach = selectRows(root,{table:"links",key:["from","to"],fields:{from:"From",to:"To",n:"Citations"}});\n    svg.selectAll')
     .replace('.each(function(d){bindRow(this,{from:d.from,to:d.to});})', '.each(function(d){attach(this,d);})')
     .replace('.on("click",(_,d)=>showRow(panel,d,{from:"From",to:"To",n:"Citations"}))','');
   await drawLinks(managed);
   await selectionChecks.checkInteraction(p,{action:"select_rows"},{links});
+  const required = {table:"links", columns:["from","to","n"]};
+  await selectionChecks.checkInteraction(p,{action:"select_rows"},{links},true,required);
+  await drawLinks(managed.replace("attach(this,d);", "attach(this,{data:d});"));
+  await selectionChecks.checkInteraction(p,{action:"select_rows"},{links},true,required);
+  await drawLinks(managed.replace('fields:{from:"From",to:"To",n:"Citations"}','fields:{to:"To",n:"Citations"}'));
+  await assert.rejects(selectionChecks.checkInteraction(p,{action:"select_rows"},{links},true,required),
+    /must show links fields/);
+  await drawLinks(managed.replace("attach(this,d);", "if (d === links[0]) attach(this,d);"));
+  await assert.rejects(selectionChecks.checkInteraction(p,{action:"select_rows"},{links},true,required),
+    /per SQL record/);
+  await drawLinks(managed);
   const chartFrame = p.frameLocator('iframe[title="Interactive analysis result"]');
   await chartFrame.getByRole("button",{name:"A, B"}).press("Enter");
   assert.equal(await chartFrame.locator('[data-atlas-readout="n"]').textContent(),"7");
@@ -314,6 +328,10 @@ try {
     networkEdges(g,links,{source:r=>starts[r.from],target:r=>ends[r.to],width:4,bend:0,
       attach:selectRows(root,{table:"links",key:["from","to"],fields:{n:"Count"}})});
   }`;
+  const generatedPaths = parallel.replace("width:4,bend:0,", 'width:4,path:r => "M20,"+starts[r.from].y+"L270,"+ends[r.to].y,');
+  await drawView(p,generatedPaths,twoEdges);
+  await selectionChecks.checkInteraction(p,{action:"select_rows"},twoEdges,true);
+  await assert.rejects(drawView(p,generatedPaths.replace('"M20,"','"M120,"'),twoEdges), /misses its source node/);
   await drawView(p,parallel,twoEdges);
   await p.locator("#stage").evaluate(el => { el.style.transform = "translateY(.625px)"; });
   const bounds=await chartFrame.owner().boundingBox();
