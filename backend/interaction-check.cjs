@@ -54,25 +54,47 @@ async function operate(frame, target, action) {
   if (action === "enter") return target.press("Enter", {timeout: 3000});
   if (action !== "click" && action !== "hover") throw Error("Use click, hover or enter.");
   await target.scrollIntoViewIfNeeded({timeout: 3000});
-  const position = await target.evaluate(el => {
-    if (!(el instanceof SVGPathElement || el instanceof SVGLineElement || el instanceof SVGPolylineElement)) return null;
+  const box = await frame.owner().boundingBox();
+  const hit = await target.evaluate((el, origin) => {
+    if (!origin || !(el instanceof SVGPathElement || el instanceof SVGLineElement || el instanceof SVGPolylineElement))
+      return null;
     const matrix = el.getScreenCTM();
     const length = el.getTotalLength();
-    for (const fraction of [.5, .35, .65, .2, .8]) {
-      const p = el.getPointAtLength(length * fraction).matrixTransform(matrix);
-      if (el.contains(document.elementFromPoint(p.x, p.y))) {
-        return {x: p.x, y: p.y};
+    if (!matrix || !length) return null;
+    const scale = Math.max(Math.hypot(matrix.a, matrix.b), Math.hypot(matrix.c, matrix.d));
+    const steps = Math.max(8, Math.min(240, Math.ceil(length * scale / 2)));
+    // Find the middle of a reachable stretch. Use actual screen pixels because
+    // iframe origins can be fractional, and a thin neighbouring edge may win a rounded click.
+    const picker = el.closest("[data-atlas-edge-picker]");
+    let best = [];
+    const offsets = [[0, 0], ...[2, 4, 6].flatMap(r => [[r, 0], [-r, 0], [0, r], [0, -r]])];
+    for (const [dx, dy] of offsets) {
+      let run = [];
+      for (let i = 1; i < steps; i++) {
+        const p = el.getPointAtLength(length * i / steps).matrixTransform(matrix);
+        const x = Math.round(origin.x + p.x + dx), y = Math.round(origin.y + p.y + dy);
+        const cx=x-origin.x, cy=y-origin.y, top=document.elementFromPoint(cx,cy);
+        const reaches = picker?.atlasEdgeAtPoint
+          ? picker.contains(top) && picker.atlasEdgeAtPoint(cx,cy) === el
+          : el.contains(top);
+        if (reaches) {
+          run.push({x,y});
+          if (run.length > best.length) best = run;
+        } else run = [];
       }
+      if (best.length >= 5) break;
     }
-    // Filled areas may still have a usable interior. Normal browser hit testing
-    // must decide whether the target can actually receive this interaction.
-    return null;
-  });
+    if (best.length >= 2) return best[Math.floor(best.length/2)];
+    return getComputedStyle(el).fill === "none" || el instanceof SVGLineElement ? {blocked:true} : null;
+  }, box);
   try {
-    // Screen coordinates in the chart are relative to its iframe viewport.
-    // Acting from that origin also works on lines with a zero-height box.
-    if (position) await frame.owner()[action]({position, timeout: 3000});
-    else await target[action]({timeout: 3000});
+    if (hit?.blocked) throw Error("No reachable stretch for a real pointer " + action + " on " +
+      await target.getAttribute("data-atlas-key") + ". Check the edge endpoints and overlapping hit strokes.");
+    if (hit) {
+      const mouse = frame.owner().page().mouse;
+      if (action === "hover") await mouse.move(hit.x, hit.y);
+      else await mouse.click(hit.x, hit.y);
+    } else await target[action]({timeout: 3000});
   } catch (error) {
     if (error.name !== "TimeoutError") throw error;
     throw Error("The selected mark could not receive a real pointer " + action +
@@ -80,7 +102,7 @@ async function operate(frame, target, action) {
   }
 }
 
-async function checkRowSelection(frame, check, datasets) {
+async function checkRowSelection(frame, check, datasets, sweep) {
   const {table, columns, where} = check;
   const rows = datasets[table];
   if (!Array.isArray(rows) || !rows.length || !Array.isArray(columns) || !columns.length ||
@@ -117,6 +139,12 @@ async function checkRowSelection(frame, check, datasets) {
     if (!other) throw Error("The only selected value is already visible. Pick an initially unselected mark.");
     sequence.reverse();
   }
+  if (sweep && bindings.length > 1) {
+    // Exercise every binding on small networks; distribute samples on larger ones.
+    const count = Math.min(48, bindings.length);
+    sequence = Array.from({length:count}, (_,i) => bindings[Math.round(i*(bindings.length-1)/(count-1))]);
+    if (correct(await read(), rowFor(sequence[0].key))) sequence.reverse();
+  }
   for (const {raw, key} of sequence) {
     const row = rowFor(key);
     const control = frame.locator("[data-atlas-key=" + JSON.stringify(raw) + "]");
@@ -136,18 +164,24 @@ async function checkRowSelection(frame, check, datasets) {
   }
 }
 
-async function checkInteraction(page, check, datasets) {
+async function checkInteraction(page, check, datasets, sweep = false) {
   const frame = page.frameLocator('iframe[title="Interactive analysis result"]');
-  if (check.action === "select_rows") {
-    const panel = frame.locator("[data-atlas-selection]");
+  const panel = frame.locator("[data-atlas-selection]");
+  // The mounted row picker already declares its SQL table, keys and readouts.
+  // A model may describe its physical action ("click" or "hover") in the draft.
+  const mountedRowPicker = !check.column && !check.columns && !check.where &&
+    ["click", "hover", "enter"].includes(check.action) && await panel.count() === 1 &&
+    JSON.parse(await panel.getAttribute("data-atlas-selection")).table === check.table &&
+    await frame.locator("[data-atlas-probe]").count() === 0;
+  if (check.action === "select_rows" || mountedRowPicker) {
     if (await panel.count() !== 1) throw Error("Call selectRows once for the main selection and attach its marks.");
     const spec = JSON.parse(await panel.getAttribute("data-atlas-selection"));
     const control = frame.locator("[data-atlas-key]").first();
     if (!await control.count()) throw Error("Attach selectable marks to their actual data rows.");
     const where = JSON.parse(await control.getAttribute("data-atlas-key"));
-    return checkRowSelection(frame, {...spec, where}, datasets);
+    return checkRowSelection(frame, {...spec, where}, datasets, sweep);
   }
-  if ("columns" in check) return checkRowSelection(frame, check, datasets);
+  if ("columns" in check) return checkRowSelection(frame, check, datasets, sweep);
   const expected = expectedReadout(check, datasets);
   const readout = check.readout || "[data-atlas-readout]";
   const target = frame.locator(check.target || "[data-atlas-probe]");

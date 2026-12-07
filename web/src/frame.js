@@ -1,6 +1,8 @@
 import * as d3 from "d3";
 import * as Plot from "@observablehq/plot";
 
+import {networkEdges} from "./network-edges.js";
+
 const root = document.getElementById("view");
 let painted = false;
 let dispose;
@@ -64,7 +66,7 @@ function makeRowSelection(datasets, panel, {table, key, fields, action = "click"
   const detail = document.createElement("div");
   detail.dataset.atlasSelection = JSON.stringify({table, key, columns: Object.keys(fields), action});
   detail.setAttribute("aria-live", "polite");
-  container.append(detail);
+  (container instanceof SVGElement ? root : container).append(detail);
   let current;
   return (control, datum) => {
     const el = control.node?.() ?? control;
@@ -83,13 +85,16 @@ function makeRowSelection(datasets, panel, {table, key, fields, action = "click"
       showRow(detail, row, fields);
       onSelect?.(row, el);
     }
-    el.addEventListener("click", select);
-    if (action === "hover") el.addEventListener("pointerenter", select);
+    if (!el.closest("[data-atlas-edge-picker]")) {
+      el.addEventListener("click", select);
+      if (action === "hover") el.addEventListener("pointerenter", select);
+    }
     el.addEventListener("keydown", event => {
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
       select();
     });
+    return {select, action};
   };
 }
 
@@ -105,7 +110,7 @@ window.addEventListener("message", async (event) => {
   if (event.source !== parent || event.data?.type !== "atlas-draw") return;
   const { source, datasets } = event.data;
   const selectRows = (panel, spec, onSelect) => makeRowSelection(datasets, panel, spec, onSelect);
-  window.selectRows = selectRows;
+  Object.assign(window, {selectRows, networkEdges});
   // The source executes in this opaque-origin, network-restricted frame only.
   const script = document.createElement("script");
   script.textContent =
@@ -117,7 +122,7 @@ window.addEventListener("message", async (event) => {
       throw new Error(
         "The view must define render(root, datasets, {d3, Plot}).",
       );
-    dispose = await window.__atlasRender(root, datasets, { d3, Plot, bindRow, showRow, selectRows });
+    dispose = await window.__atlasRender(root, datasets, { d3, Plot, bindRow, showRow, selectRows, networkEdges });
     if (dispose instanceof Node && !root.contains(dispose))
       root.append(dispose);
     const start = performance.now();

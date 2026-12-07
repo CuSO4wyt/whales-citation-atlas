@@ -220,6 +220,10 @@ def _plot_entries(modules):
             yield "Observable Plot", declaration[1], "Plot." + declaration[1], usage, doc
 
 
+def named_bundle(words):
+    return bool(re.search(r"(?:hierarch\w*|radial|layered)\W+(?:\w+\W+){0,2}edge\W+bundl|分层边捆绑|层次边捆绑", words, re.I))
+
+
 def library_search(words):
     modules = data.ROOT / "web" / "node_modules"
     ignored = {"the", "and", "for", "with", "from", "that", "this", "plot", "chart", "using", "d3"}
@@ -238,6 +242,9 @@ def library_search(words):
     namespaces = set(re.findall(r"\bd3\b|\bplot(?=\.)", words.lower()))
     if "observable plot" in words.lower():
         namespaces.add("plot")
+    # Keep the routing APIs together when other words in the same query (e.g.
+    # "radial") match unrelated functions. Look each one up in the installed code.
+    bundle_apis = ("d3.hierarchy(...).path", "d3.curveBundle", "d3.lineRadial", "d3.cluster", "d3.hierarchy") if named_bundle(words) else ()
     hits = []
     for namespace, entries in (("d3", _d3_entries), ("plot", _plot_entries)):
         if namespaces and namespace not in namespaces:
@@ -246,6 +253,8 @@ def library_search(words):
             direct = len(wanted & terms(name)) + 2 * (name.lower() in named)
             # A secondary mention in a long options discussion is rarely actionable.
             description = len(wanted & terms(doc.partition("\n\n")[0])) if doc else 0
+            if api in bundle_apis:
+                direct = 100 - bundle_apis.index(api)
             if not (direct or description):
                 continue
             context = len(wanted & terms(api))
@@ -258,13 +267,27 @@ def library_search(words):
     return [hit for _, hit in hits[:5]]
 
 
-COORD = """Delegate this request. Set data to the single word query or reuse. SQL is the analyst's job. The exact output keys are {"data":"query","analysis_task":"describe the computation", "view_task":"describe the visual task", "docs_query":"API search terms"}. Reuse only if the latest successful result already has all needed rows, columns and sample. Adapt to the user's question. Preserve selected rows and edge direction for a pure change of layout. Respect prior scope. Scope counts to seed papers unless context is requested. Produce no invented findings."""
+COORD = """Delegate this request. Set data to the single word query or reuse. SQL is the analyst's job. The exact output keys are {"data":"query","analysis_task":"describe the computation", "view_task":"describe the visual task", "docs_query":"API search terms","view_layout":"other"}. Classify the requested output as node_link (ordinary or force node-link diagram), hierarchical_bundle (links bundled through actual groups), or other (including heatmaps of network data). Reuse only if the latest successful result already has all needed rows, columns and sample. Adapt to the user's question. Preserve selected rows and edge direction for a pure change of layout. Respect prior scope. Scope counts to seed papers unless context is requested. Produce no invented findings."""
 ANALYST = """You can request catalog or query. Catalog is already provided. Return {"queries":{"descriptive_name":"one SQLite SELECT or WITH ... SELECT per result",...}}. The host executes them and returns errors for repair. Compute in SQL, use clear aliases, provide all columns and keys needed for the requested view. Include labels/meaning useful to readers. For relations include stable endpoint IDs and relevant node labels/categories. Do not invent data. Include every relevant row within limits; if subsetting explain your selection in 'scope'. Also return {"scope":"short description of the actual selected data"} within the same object."""
-VIEW = """Create an original interactive view for this specific request. Return one JSON object with four top-level fields in this order: interaction_check, title, summary, source. Write the check before the JavaScript. A nonempty result requires interaction_check with action, table, where and displayed columns or a grouped count. Use a short descriptive title, a brief summary grounded in the actual scope and a JavaScript function render(root, datasets, {d3, Plot, selectRows}). The supplied previews are abbreviated but datasets[name] contains ALL rows. Use installed D3 7.9 and/or Observable Plot 0.6.17. Use the supplied libraries, helpers, data and browser DOM. Use no network, imports, eval or external dependencies. Size the view to the actual container and keep labels legible at a 390px viewport. Use adequate bottom and side margins; aim for 420px high or less; the container is white. Treat titles as text. Make at least one meaningful, discoverable pointer or keyboard interaction. Titles and explanatory captions live outside the view, so avoid duplicate headings. Implement the requested algorithm in the generated code. Make selected counts and labels agree with the underlying rows and their direction. Keep layout and handlers bounded and clean up any simulation. Numeric fields are JSON numbers. For a change request reuse the previous view where helpful. If table contains zero rows render a visible empty-state explanation. Never emulate a chart using a screenshot. Keep code concise. If there are many labels, show a short label or legend by default and full text on interaction."""
+VIEW = """Create an original interactive view for this specific request. Return one JSON object with four top-level fields in this order: interaction_check, title, summary, source. Write the check before the JavaScript. A nonempty result requires interaction_check with action, table, where and displayed columns or a grouped count. Use a short descriptive title, a brief summary grounded in the actual scope and a JavaScript function render(root, datasets, {d3, Plot, selectRows, networkEdges}). The supplied previews are abbreviated but datasets[name] contains ALL rows. Use installed D3 7.9 and/or Observable Plot 0.6.17. Use the supplied libraries, helpers, data and browser DOM. Use no network, imports, eval or external dependencies. Size the view to the actual container and keep labels legible at a 390px viewport. Use adequate bottom and side margins; aim for 420px high or less; the container is white. Treat titles as text. Make at least one meaningful, discoverable pointer or keyboard interaction. Titles and explanatory captions live outside the view, so avoid duplicate headings. Implement the requested algorithm in the generated code. Make selected counts and labels agree with the underlying rows and their direction. Keep layout and handlers bounded and clean up any simulation. Numeric fields are JSON numbers. For a change request reuse the previous view where helpful. If table contains zero rows render a visible empty-state explanation. Never emulate a chart using a screenshot. Keep code concise. If there are many labels, show a short label or legend by default and full text on interaction."""
 
 
 VIEW += """ For selecting one SQL row at a time, return interaction_check: {"action":"select_rows"}. Use selectRows(panel, spec, optionalHighlight) from the render helpers. This registers the actual click/keyboard interaction and creates its visible readout; let it own both. Example: const attach = selectRows(panel,{table:"annual",key:["year"],fields:{year:"Year",papers:"Papers"}}); bars.each(function(d){attach(this,d)}). Supply your actual SQL table, its unique key field(s), and user-facing labels for the fields needed to answer the question. Pass a DOM node or D3 selection as panel. The optional highlight(row, element) handles styling only. Set action:"hover" in the spec for hover. For directed relations key on both endpoint IDs, and attach to a generous hit stroke along the actual curve. Layout can transform positions; retain the SQL key on each mark. Do not write a second readout, manual test target or separate click handler. The host will select contrasting records and compare named fields.
 For a grouped count or a list spanning multiple SQL rows, use the single-column format instead: mark one initially unselected control with data-atlas-probe, and mark only the displayed values for the checked SQL column with data-atlas-readout. Omit column when checking the count of matching rows. Keep labels and units outside the marked values. Allowed actions: click, hover, enter. For entirely empty results omit the check."""
+
+
+def network_layout(plan):
+    if plan.get("view_layout") in ("node_link", "hierarchical_bundle", "other"):
+        return plan["view_layout"]
+    # Saved plans predate the explicit layout choice.
+    task = plan["view_task"]
+    if named_bundle(task):
+        return "hierarchical_bundle"
+    return "node_link" if re.search(r"network|node.link|force.directed", task, re.I) else "other"
+
+
+EDGE_GUIDE = """For this network use the injected networkEdges helper to draw the actual edge paths. A minimal call inside render is: const edges = networkEdges(edgeLayer, rows, {source:r=>nodes.get(r.source), target:r=>nodes.get(r.target), directed:true, width:r=>scale(r.count), attach}); Here edgeLayer is a D3 selection under the same translated group as the nodes, nodes is a Map, attach comes from selectRows(htmlPanel, spec), and scale is your width scale. Adapt all names to the real result. Use an HTML panel outside the SVG for readouts. Design the layout, scale, labels and controls for this question. Draw nodes and links in the SAME SVG group coordinates. Supply source: row => nodeById.get(row.from), target: row => nodeById.get(row.to) (adapt field names). Both accessors return the SAME positioned objects used to draw nodes. width and color may be constants or row accessors. Set directed:true for directed data. For edge selection, make attach=selectRows(panel,{table,key,fields}) and pass attach as an option. It binds each SQL edge once to its visible path's hit stroke. If selecting nodes, instead attach to the nodes yourself. The return value has D3 selections paths and hits and an update() for moving nodes. Put the edge layer behind the nodes. Stop and tick any force simulation to obtain a stable layout before enabling selection."""
+BUNDLE_GUIDE = """Build the requested data hierarchy as root -> group(s) -> leaves with unique IDs. For example, use d3.hierarchy(treeData), then d3.cluster().size([2*Math.PI,radius])(root). Index the positioned leaves by their data IDs. Center the SVG group. For each node use d3.pointRadial(leaf.x,leaf.y). Pass layout:'bundle' and these exact leaves to networkEdges. It routes each edge with sourceLeaf.path(targetLeaf) and d3.curveBundle through the projected ancestor control points. Reciprocal directions get separate lanes. Data group labels should remain visible. Reference: https://observablehq.com/@d3/hierarchical-edge-bundling"""
 
 
 def plan_request(call, log, context, reject=None):
@@ -275,6 +298,8 @@ def plan_request(call, log, context, reject=None):
             plan = call("Coordinator", COORD, payload)
             if plan.get("data") not in ("query", "reuse"):
                 raise ValueError("The data field must contain exactly query or reuse.")
+            if plan.get("view_layout", "other") not in ("node_link", "hierarchical_bundle", "other"):
+                raise ValueError("Choose node_link, hierarchical_bundle or other for view_layout.")
             if plan["data"] == "reuse" and not context.get("previous"):
                 raise ValueError("No prior result is available. Choose query.")
             for key in ("analysis_task", "view_task", "docs_query"):
@@ -290,9 +315,9 @@ def plan_request(call, log, context, reject=None):
             payload.update(previous_attempt=plan, error=str(error))
 
 
-def preview_view(source, datasets, url, interaction_check=None):
+def preview_view(source, datasets, url, interaction_check=None, layout="other", saved=False):
     payload = json.dumps({"type": "render-preview", "source": source, "datasets": datasets,
-                          "interaction_check": interaction_check})
+                          "interaction_check": interaction_check, "layout": layout, "saved": saved})
     browser = subprocess.Popen(
         ["node", str(data.ROOT / "backend" / "preview.cjs"), url],
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -476,7 +501,9 @@ def run_job(record, old, db, preview_url, save, retry_view=None, saved_plan=None
                 if attempt == 2:
                     raise
                 task.update(previous_attempt=action, error=str(exc))
-    docs = library_search(plan.get("docs_query", view_task))
+    layout = network_layout(plan)
+    terms = plan.get("docs_query", view_task)
+    docs = library_search(("hierarchical edge bundling " if layout == "hierarchical_bundle" else "") + terms)
     log("View agent", "search_docs", ", ".join(d["library"] for d in docs[:4]))
     view = {
         **ctx,
@@ -487,6 +514,11 @@ def run_job(record, old, db, preview_url, save, retry_view=None, saved_plan=None
         "results": profile(record["datasets"], record["columns"]),
         "installed_library_apis": docs,
     }
+    view_prompt = VIEW
+    if layout != "other":
+        view_prompt += "\n" + EDGE_GUIDE
+        if layout == "hierarchical_bundle":
+            view_prompt += "\n" + BUNDLE_GUIDE
     if retry_view is not None:
         view["previous_chart_error"] = retry_view.get("error") or "No chart was published."
         view["repair_task"] = "For a failed single-row interaction, replace old click handlers and their readout with selectRows(panel, spec). Attach each interactive mark to its datum. Return interaction_check with action select_rows. Keep the requested layout and data."
@@ -504,7 +536,7 @@ def run_job(record, old, db, preview_url, save, retry_view=None, saved_plan=None
             else:
                 if attempt:
                     log("View agent", "retry", "Revising the chart using the saved rows and preview feedback.")
-                draft = call("View agent", VIEW, view)
+                draft = call("View agent", view_prompt, view)
             if not all(
                 isinstance(draft.get(k), str) and draft[k].strip()
                 for k in ("title", "summary")
@@ -520,7 +552,7 @@ def run_job(record, old, db, preview_url, save, retry_view=None, saved_plan=None
                 if not isinstance(check, dict) or (check.get("action") != "select_rows" and not all(isinstance(check.get(k), str) and check[k].strip() for k in required)):
                     raise ValueError("Use action select_rows and selectRows for single-row selections, or supply action and table for a grouped check.")
                 check = {k: check[k] for k in ("action", "table", "where", "column", "columns") if k in check}
-            log("View agent", "preview", preview_view(code, record["datasets"], preview_url, check))
+            log("View agent", "preview", preview_view(code, record["datasets"], preview_url, check, layout, saved=replay and attempt == 0))
             if check:
                 record["interaction_check"] = check
             record.pop("unpublished_view", None)

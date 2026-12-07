@@ -260,6 +260,45 @@ try {
   const chartFrame = p.frameLocator('iframe[title="Interactive analysis result"]');
   await chartFrame.getByRole("button",{name:"A, B"}).press("Enter");
   assert.equal(await chartFrame.locator('[data-atlas-readout="n"]').textContent(),"7");
+  // Use identical leaf angles, then regroup the same endpoints. Only a
+  // hierarchy-routed edge changes geometry in response to the new ancestor.
+  const routed = `function render(root,{links},{d3,selectRows,networkEdges}) {
+    const svg = d3.select(root).append("svg").attr("width",320).attr("height",270);
+    const g = svg.append("g").attr("transform","translate(155,135)");
+    const tree = d3.hierarchy({children:[
+      {children:[{id:"A"},{id:"C"}]}, {children:[{id:"B"},{id:"D"}]}
+    ]});
+    d3.cluster().size([2*Math.PI,104])(tree);
+    const angles = {A:.4,B:1.6,C:3.1,D:4.9};
+    const nodes = new Map(tree.leaves().map(n=>{n.x=angles[n.data.id];return [n.data.id,n]}));
+    const attach=selectRows(root,{table:"links",key:["from","to"],fields:{from:"From",to:"To",n:"Count"}});
+    networkEdges(g,links,{layout:"bundle",source:r=>nodes.get(r.from),target:r=>nodes.get(r.to),directed:true,attach});
+  }`;
+  const twoEdges = {links:[{from:"A",to:"B",n:9},{from:"C",to:"D",n:2}]};
+  await drawView(p,routed,twoEdges);
+  const routedPath=chartFrame.locator('[data-atlas-route-depths]').first();
+  const crossGroup=await routedPath.getAttribute("d");
+  await selectionChecks.checkInteraction(p,{action:"hover",table:"links"},twoEdges,true);
+  assert.equal(await routedPath.getAttribute("data-atlas-route-depths"),"2,1,0,1,2");
+  assert.equal(await chartFrame.locator("[data-atlas-key]").first().getAttribute("d"),crossGroup);
+  await selectionChecks.checkInteraction(p,{action:"select_rows"},twoEdges,true);
+  await drawView(p,routed.replace('{id:"C"}','{id:"TEMP"}').replace('{id:"B"}','{id:"C"}').replace('{id:"TEMP"}','{id:"B"}'),twoEdges);
+  assert.equal(await routedPath.getAttribute("data-atlas-route-depths"),"2,1,2");
+  assert.notEqual(await routedPath.getAttribute("d"),crossGroup);
+  // Both hit strokes cover this location. Use known screen coordinates,
+  // independent of the verifier, to check which row a reader actually gets.
+  const parallel = `function render(root,{links},{d3,networkEdges,selectRows}) {
+    const g=d3.select(root).append("svg").attr("width",300).attr("height",160).append("g");
+    const starts={A:{x:20,y:70},C:{x:20,y:73}}, ends={B:{x:270,y:70},D:{x:270,y:73}};
+    networkEdges(g,links,{source:r=>starts[r.from],target:r=>ends[r.to],width:4,bend:0,
+      attach:selectRows(root,{table:"links",key:["from","to"],fields:{n:"Count"}})});
+  }`;
+  await drawView(p,parallel,twoEdges);
+  const bounds=await chartFrame.owner().boundingBox();
+  for (const [y,count] of [[70,"9"],[73,"2"]]) {
+    await p.mouse.click(bounds.x+135,bounds.y+y);
+    assert.equal(await chartFrame.locator('[data-atlas-readout="n"]').innerText(),count);
+  }
   // A handler that always shows the first edge must fail on the reverse direction.
   await drawLinks(linkChart.replace("showRow(panel,d,", "showRow(panel,links[0],"));
   await assert.rejects(selectionChecks.checkInteraction(p,check,{links}), /Expected SQL fields/);
