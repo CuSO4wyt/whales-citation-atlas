@@ -260,6 +260,27 @@ try {
   const chartFrame = p.frameLocator('iframe[title="Interactive analysis result"]');
   await chartFrame.getByRole("button",{name:"A, B"}).press("Enter");
   assert.equal(await chartFrame.locator('[data-atlas-readout="n"]').textContent(),"7");
+  // Coincident observations retain their true positions and can both be inspected.
+  const papers = [{id:"a",title:"Alpha",authors:2,cites:9},{id:"b",title:"Beta",authors:2,cites:9}];
+  const drawComponent = (component, channels, labels, rows, key) => drawView(p,
+    "function render(root,d,{infoGraphic}){infoGraphic(root," + JSON.stringify({
+      component, channels, labels, key, table:"r", title:"Test view"
+    }) + ")}", {r:rows});
+  await drawComponent("scatter",{id:"id",x:"authors",y:"cites"},{title:"Paper",authors:"Authors",cites:"Citations"},papers,["id"]);
+  const dots = chartFrame.locator("circle[fill]:not([fill=none])");
+  const dotBox = await dots.last().boundingBox();
+  for (const title of ["Alpha","Beta"]) {
+    await p.mouse.click(dotBox.x+dotBox.width/2, dotBox.y+dotBox.height/2);
+    assert.equal(await chartFrame.locator('[data-atlas-readout="title"]').innerText(),title);
+  }
+  await chartFrame.getByLabel("Inspect a data point",{exact:true}).selectOption("0");
+  assert.equal(await chartFrame.locator('[data-atlas-readout="title"]').innerText(),"Alpha");
+  await drawComponent("records",{id:"id"},{title:"Paper",cites:"Citations"},papers,["id"]);
+  await chartFrame.getByRole("button",{name:"Paper",exact:true}).click();
+  await chartFrame.getByRole("button",{name:"Paper",exact:true}).click();
+  assert.equal(await chartFrame.locator("tbody tr").first().locator("td").first().innerText(),"Beta");
+  await chartFrame.getByRole("button",{name:"Beta"}).press("Enter");
+  assert.equal(await chartFrame.locator('[data-atlas-readout="title"]').innerText(),"Beta");
   // Use identical leaf angles, then regroup the same endpoints. Only a
   // hierarchy-routed edge changes geometry in response to the new ancestor.
   const routed = `function render(root,{links},{d3,selectRows,networkEdges}) {

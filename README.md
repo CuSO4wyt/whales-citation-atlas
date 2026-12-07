@@ -28,7 +28,7 @@ The opening view lets you select a conference year, filter by track and search p
 
 DeepSeek generated the SQL and chart drafts for all four questions. Local edits to the two network views and the author chart are documented with their original outputs. All four open without an API call. [Validation and model records](examples/vis-validation/README.md)
 
-For a single number, Atlas displays the queried value directly. Ranked comparisons, equal-width histograms and heatmaps can also use shared components with clickable, keyboard-accessible details. The agents select a display and bind its fields to the data. For other requests they can generate custom D3 or Observable Plot views, including networks. An empty result, a missing value and a measured zero are shown separately.
+For a single number, Atlas displays the queried value directly. Shared displays include rankings, grouped bars, time trends, part-to-whole breakdowns, scatterplots, equal-width histograms, heatmaps and sortable record tables. Select a mark or row for details. Line and scatter views also have a point selector for overlapping observations. The agents select a display and bind its fields to the data. For other requests they can generate custom D3 or Observable Plot views, including networks. An empty result, a missing value and a measured zero are shown separately.
 
 ## What happens to a question
 

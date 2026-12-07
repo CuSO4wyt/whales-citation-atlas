@@ -76,6 +76,10 @@ function makeRowSelection(datasets, panel, {table, key, fields, action = "click"
     const row = index.get(id);
     if (!row) throw Error("No SQL row matches this mark: " + id);
     el.dataset.atlasKey = id;
+    if (el instanceof HTMLOptionElement) {
+      // A native point picker also reaches coincident points and missing observations.
+      return {action, select() { el.selected = true; showRow(detail, row, fields); onSelect?.(row, el); }};
+    }
     el.setAttribute("tabindex", "0");
     el.setAttribute("role", "button");
     el.setAttribute("aria-pressed", "false");

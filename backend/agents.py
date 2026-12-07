@@ -275,9 +275,14 @@ view_layout: choose the most specific applicable value:
 - ranking: compare categories or rank items by one number using horizontal bars.
 - histogram: show frequencies over equal-width numeric intervals. If the user specifies the first lower bound or bin width, include the numeric values in histogram_bins using start and/or width.
 - heatmap: show one number per row/column combination as a matrix.
+- trend: trace one or several series over ordered time.
+- grouped_bar: compare absolute values across a category and a second grouping, using adjacent bars.
+- scatter: compare two numeric measures across individual observations.
+- composition: show the relative shares of a complete whole, optionally across several groups.
+- records: list individual records and their requested columns as a readable table.
 - node_link: ordinary or force-directed network.
 - hierarchical_bundle: links bundled through actual groups.
-- other: a custom visualization, including line charts, scatterplots, multiple series or special interactions.
+- other: a custom visualization, including special interactions beyond these displays.
 view_task: describe what to display and which fields a reader should see on interaction.
 docs_query: relevant library search terms.
 Keep prior scope for follow-ups and preserve endpoints and direction for layout-only changes. Scope counts to seed papers unless context is requested. Do not invent findings."""

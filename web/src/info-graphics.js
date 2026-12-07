@@ -1,4 +1,5 @@
 import * as d3 from "d3";
+import {composition, groupedBars, pointChart, recordTable} from "./comparison-views.js";
 
 const ink = "#293e4c";
 const blue = "#356987";
@@ -101,6 +102,18 @@ export function infoGraphic(root, datasets, selectRows, spec) {
     .info-ranking .track{position:relative;height:10px;background:#f0f3f5}
     .info-ranking i{position:absolute;height:100%;background:${blue}}
     .info-ranking strong,.info-matrix button{font-variant-numeric:tabular-nums}
+    .info-group{margin:0 0 14px}.info-group>strong{font-weight:600}
+    .info-legend{display:flex;align-items:center;gap:5px 13px;flex-wrap:wrap;margin:5px 0}
+    .info-legend>span,.info-legend>button{display:inline-flex;align-items:center;gap:5px}
+    .info-legend>button{padding:4px}.info-swatch{width:9px;height:9px;display:inline-block;flex:none}
+    .info-stack{display:flex;height:20px;margin:6px 0;background:#f0f2f2}.info-stack>span{cursor:pointer}
+    .info-point-picker{max-width:100%;width:auto;padding:4px 5px;margin:4px 0;border:1px solid #aab7c0;color:inherit;background:white}
+    .info-records{max-height:380px;overflow:auto}.info-records table{border-collapse:separate;border-spacing:0;width:100%}
+    .info-records th,.info-records td{min-width:6em;text-align:left;padding:6px;border-bottom:1px solid #dce1e5;vertical-align:top}
+    .info-records:has(col[style]) table{width:max-content;min-width:100%}.info-records td{max-width:19rem;overflow-wrap:anywhere}
+    .info-records th{position:sticky;top:0;background:white;z-index:1}.info-records th button{font-weight:600}
+    .info-records button{padding:2px 0;text-align:left}.info-records td button{text-decoration:underline;text-decoration-color:#bdcbd3}
+    .info-records th[aria-sort=ascending] button::after{content:" ↑"}.info-records th[aria-sort=descending] button::after{content:" ↓"}
     .info-matrix{overflow:auto}.info-matrix table{border-collapse:separate;border-spacing:2px}
     .info-matrix th{text-align:left;font-weight:500;padding:4px 6px}
     .info-matrix td{text-align:center;background:#f0f1f2}
@@ -120,8 +133,12 @@ export function infoGraphic(root, datasets, selectRows, spec) {
   }
   const detail = stage.append("div");
   const plot = stage.insert("div", () => detail.node());
-  const key = Object.entries(channels).filter(([k]) => k !== "value").map(([,field]) => field);
+  const key = spec.key ?? Object.entries(channels).filter(([k]) => k !== "value").map(([,field]) => field);
   const attach = selectRows(detail, {table, key, fields:labels});
+  if (component === "trend" || component === "scatter") pointChart(plot, rows, spec, attach);
+  if (component === "composition") composition(plot, rows, spec, attach);
+  if (component === "grouped_bar") groupedBars(plot, rows, spec, attach);
+  if (component === "records") recordTable(plot, rows, spec, attach);
   if (component === "ranking") {
     plot.append("small").text(labels[channels.value]);
     ranking(plot, rows, channels, attach);

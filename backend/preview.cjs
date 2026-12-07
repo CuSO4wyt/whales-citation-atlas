@@ -21,7 +21,7 @@ async function main() {
     const page = await context.newPage();
     const check = input.interaction_check;
     const network = check && ["node_link", "hierarchical_bundle"].includes(input.layout);
-    const component = ["metric","ranking","histogram","heatmap"].includes(input.layout);
+    const component = !["other", "node_link", "hierarchical_bundle"].includes(input.layout) && Boolean(input.layout);
     const widths = network || component ? [900, 390] : [900];
     for (const width of widths) {
       await page.setViewportSize({width, height:720});

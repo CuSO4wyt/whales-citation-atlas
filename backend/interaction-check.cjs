@@ -51,6 +51,8 @@ function matches(actual, expected) {
 }
 
 async function operate(frame, target, action) {
+  const optionValue = await target.evaluate(el => el instanceof HTMLOptionElement ? el.value : null);
+  if (optionValue !== null) return target.locator("..").selectOption(optionValue);
   if (action === "enter") return target.press("Enter", {timeout: 3000});
   if (action !== "click" && action !== "hover") throw Error("Use click, hover or enter.");
   await target.scrollIntoViewIfNeeded({timeout: 3000});
