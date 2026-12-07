@@ -1,0 +1,5 @@
+node_modules/
+dist/
+public/atlas-runtime.js
+.DS_Store
+public/examples/

@@ -1,0 +1,114 @@
+"""Load the two public snapshot tables. Only a short-lived worker executes model SQL."""
+
+import csv
+import json
+import os
+import sqlite3
+import subprocess
+import sys
+from contextlib import closing
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "data"
+SCHEMAS = {
+    "works": "id TEXT PRIMARY KEY, title TEXT, year INTEGER, field TEXT, subfield TEXT, topic TEXT, is_seed INTEGER, cited_by_count INTEGER",
+    "citations": "citing_id TEXT, cited_id TEXT, PRIMARY KEY(citing_id,cited_id)",
+}
+
+
+def prepare(state):
+    state.mkdir(parents=True, exist_ok=True)
+    db = state / "snapshot.sqlite"
+    temp = state / "snapshot-building.sqlite"
+    with closing(sqlite3.connect(temp)) as conn, conn:
+        for table, schema in SCHEMAS.items():
+            conn.execute(f"DROP TABLE IF EXISTS {table}")
+            conn.execute(f"CREATE TABLE {table} ({schema})")
+            cols = [row[1] for row in conn.execute(f"PRAGMA table_info({table})")]
+            with (DATA / f"{table}.csv").open(newline="", encoding="utf-8") as f:
+                reader = csv.DictReader(f)
+                conn.executemany(
+                    f"INSERT INTO {table} VALUES ({','.join('?' for _ in cols)})",
+                    ([r[c] if r[c] != "" else None for c in cols] for r in reader),
+                )
+    os.replace(temp, db)
+    return db
+
+
+def catalog():
+    manifest = json.loads((DATA / "manifest.json").read_text())
+    return {
+        "tables": SCHEMAS,
+        "dataset": manifest["dataset"],
+        "seed_count": manifest["seed_count"],
+        "context_count": manifest["context_count"],
+        "edges": manifest["edge_count"],
+        "meaning": "is_seed=1 marks study papers. The other works are shared reference context. Count seeds for publication trends. Edges point from citing_id to cited_id. cited_by_count is an OpenAlex snapshot count.",
+    }
+
+
+def execute(db, sql):
+    if not isinstance(sql, str) or len(sql) > 16000:
+        raise ValueError("Supply a single bounded SQL query.")
+    result = subprocess.run(
+        [sys.executable, str(Path(__file__).resolve()), str(db)],
+        input=sql,
+        text=True,
+        capture_output=True,
+        timeout=8,
+    )
+    if result.returncode:
+        raise ValueError(
+            result.stderr.strip()[:600] or "SQL worker exceeded its limits."
+        )
+    return json.loads(result.stdout)
+
+
+def worker():
+    import resource
+
+    resource.setrlimit(resource.RLIMIT_CPU, (3, 4))
+    limit = 1500
+    db = Path(sys.argv[1]).resolve().as_uri() + "?mode=ro&immutable=1"
+    with closing(sqlite3.connect(db, uri=True)) as conn:
+        conn.execute("PRAGMA hard_heap_limit=67108864")
+        conn.execute("PRAGMA temp_store=MEMORY")
+        conn.execute("PRAGMA query_only=ON")
+        conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 256_000)
+        conn.setlimit(sqlite3.SQLITE_LIMIT_COLUMN, 80)
+
+        def authorize(action, first, second, *_):
+            ok = action in (sqlite3.SQLITE_SELECT, sqlite3.SQLITE_RECURSIVE)
+            ok |= action == sqlite3.SQLITE_READ and first in SCHEMAS
+            ok |= action == sqlite3.SQLITE_FUNCTION and second not in (
+                "load_extension",
+                "readfile",
+                "writefile",
+            )
+            return sqlite3.SQLITE_OK if ok else sqlite3.SQLITE_DENY
+
+        conn.set_authorizer(authorize)
+        cur = conn.execute(sys.stdin.read())
+        columns = [d[0] for d in cur.description]
+        if len(columns) != len(set(columns)):
+            raise ValueError("Give each result column a unique alias.")
+        rows = cur.fetchmany(limit + 1)
+        if len(rows) > limit:
+            raise ValueError(
+                f"Result exceeds {limit} rows. Aggregate or explicitly select a meaningful subset."
+            )
+        result = json.dumps(
+            {"columns": columns, "rows": [dict(zip(columns, row)) for row in rows]},
+            allow_nan=False,
+        )
+        if len(result) > 1_000_000:
+            raise ValueError("Result exceeds 1 MB. Select fewer fields or rows.")
+        print(result)
+
+
+if __name__ == "__main__":
+    try:
+        worker()
+    except Exception as exc:
+        sys.exit(str(exc))

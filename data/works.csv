@@ -1,0 +1,99 @@
+id,title,year,field,subfield,topic,is_seed,cited_by_count
+W1686810756,Very Deep Convolutional Networks for Large-Scale Image Recognition,2014,Computer Science,Computer Vision and Pattern Recognition,Advanced Neural Network Applications,0,114924
+W1966672755,Tracking Keystrokes Using Wireless Signals,2015,Engineering,Electrical and Electronic Engineering,Wireless Communication Security Techniques,0,85
+W1977574166,AirLink: sharing files between multiple devices using in-air gestures,2014,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,0,112
+W1977986674,Tracking Vital Signs During Sleep Leveraging Off-the-shelf WiFi,2015,Engineering,Biomedical Engineering,Non-Invasive Vital Sign Monitoring,0,559
+W1983623559,TypingRing: A Wearable Ring Platform for Text Input,2015,Computer Science,Human-Computer Interaction,Interactive and Immersive Displays,0,131
+W1986707552,Finger-writing with Smartwatch: A Case for Finger and Hand Gesture Recognition using Smartwatch,2015,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,0,276
+W1989207420,Leveraging directional antenna capabilities for fine-grained gesture recognition,2014,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,0,143
+W2010882865,Keystroke Recognition Using WiFi Signals,2015,Computer Science,Information Systems,User Authentication and Security Systems,0,607
+W2015155523,mTrack: High-Precision Passive Tracking Using Millimeter Wave Radios,2015,Engineering,Electrical and Electronic Engineering,Indoor and Outdoor Localization Technologies,0,309
+W2021291149,In-air gestures around unmodified mobile devices,2014,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,0,189
+W2046128267,We can hear you with Wi-Fi!,2014,Computer Science,Signal Processing,Speech and Audio Processing,0,269
+W2055344768,Ubiquitous keyboard for small mobile devices: harnessing multipath fading for fine-grained keystroke localization,2014,Computer Science,Human-Computer Interaction,Interactive and Immersive Displays,0,152
+W2064081294,Precise Power Delay Profiling with Commodity WiFi,2015,Engineering,Electrical and Electronic Engineering,Indoor and Outdoor Localization Technologies,0,723
+W2069313697,WiDraw: Enabling Hands-free Drawing in the Air on Commodity WiFi Devices,2015,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,0,301
+W2069973845,Tagoram: real-time tracking of mobile RFID tags to high precision using COTS devices,2014,Computer Science,Computer Networks and Communications,RFID technology advancements,0,833
+W2070115070,Turning a Mobile Device into a Mouse in the Air,2015,Computer Science,Human-Computer Interaction,Interactive and Immersive Displays,0,240
+W2081367122,Extending Mobile Interaction Through Near-Field Visible Light Sensing,2015,Computer Science,Human-Computer Interaction,Interactive and Immersive Displays,0,116
+W2095396347,Understanding and Modeling of WiFi Signal Based Human Activity Recognition,2015,Computer Science,Computer Vision and Pattern Recognition,Context-Aware Activity Recognition Systems,0,1260
+W2102159398,RF-IDraw: virtual touch screen in the air using RF signals,2014,Engineering,Electrical and Electronic Engineering,Indoor and Outdoor Localization Technologies,0,279
+W2109519180,3D tracking via body radio reflections,2014,Engineering,Electrical and Electronic Engineering,Indoor and Outdoor Localization Technologies,0,814
+W2112796928,Gradient-based learning applied to document recognition,1998,Computer Science,Computer Vision and Pattern Recognition,Handwritten Text Recognition Techniques,0,75155
+W2128809618,Multi-Person Motion Tracking via RF Body Reflections,2014,Engineering,Electrical and Electronic Engineering,Indoor and Outdoor Localization Technologies,0,65
+W2139705460,RisQ: recognizing smoking gestures with inertial sensors on a wristband,2014,Computer Science,Computer Vision and Pattern Recognition,Context-Aware Activity Recognition Systems,0,326
+W2141336889,Whole-home gesture recognition using wireless signals,2013,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,0,1171
+W2153200718,SoundWave: using the doppler effect to sense gestures,2012,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,0,397
+W2165158100,BeepBeep: a high accuracy acoustic ranging system using COTS mobile devices,2007,Engineering,Electrical and Electronic Engineering,Indoor and Outdoor Localization Technologies,0,528
+W2172292165,E-eyes: device-free location-oriented activity identification using fine-grained WiFi signatures,2014,Computer Science,Computer Vision and Pattern Recognition,Context-Aware Activity Recognition Systems,0,966
+W2194775991,Deep Residual Learning for Image Recognition,2016,Computer Science,Computer Vision and Pattern Recognition,Advanced Neural Network Applications,0,293430
+W2196145477,Bringing gesture recognition to all devices,2014,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,0,289
+W2394945029,FingerIO: Using Active Sonar for Fine-Grained Finger Tracking,2016,Computer Science,Human-Computer Interaction,Interactive and Immersive Displays,0,474
+W2466188202,I am a Smartwatch and I can Track my User's Arm,2016,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,0,222
+W2469690627,Soli: ubiquitous gesture sensing with millimeter wave radar,2016,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,0,1110
+W2473779510,WiFinger: leveraging commodity WiFi for fine-grained finger gesture recognition,2016,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,0,305
+W2508345357,AudioGest: enabling fine-grained hand gesture detection by decoding echo signal,2016,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,0,163
+W2508522990,WiFinger: talk to your smart devices with finger-grained gesture,2016,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,0,311
+W2525860450,Device-free gesture tracking using acoustic signals,2016,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,0,465
+W2625581252,Strata: Fine-Grained Acoustic-based Device-Free Tracking,2017,Engineering,Electrical and Electronic Engineering,Indoor and Outdoor Localization Technologies,0,281
+W2761378666,EchoTrack: Acoustic device-free hand tracking on smart phones,2017,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,0,85
+W2791862000,Multi - Touch in the Air: Device-Free Finger Tracking and Gesture Recognition via COTS RFID,2018,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,162
+W2793527415,CamK: Camera-Based Keystroke Detection and Localization for Small Mobile Devices,2018,Computer Science,Human-Computer Interaction,Interactive and Immersive Displays,1,15
+W2794588549,QGesture: Quantifying Gesture Distance and Direction with WiFi Signals,2018,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,133
+W2810614229,UltraGesture: Fine-Grained Gesture Sensing and Recognition,2018,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,84
+W2811056467,WiTrace: Centimeter-Level Passive Gesture Tracking Using WiFi Signals,2018,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,24
+W2820122854,Depth Aware Finger Tapping on Virtual Displays,2018,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,41
+W2890281831,Hand Pose Estimation with Attention-and-Sequence Network,2018,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,7
+W2897106987,VSkin: Sensing Touch Gestures on Surfaces of Mobile Devices Using Acoustic Signals,2018,Computer Science,Human-Computer Interaction,Interactive and Immersive Displays,1,187
+W2905434253,RF-Brush: 3D Human-Computer Interaction via Linear Tag Array,2018,Computer Science,Human-Computer Interaction,Interactive and Immersive Displays,1,3
+W2918235634,Gesture Recognition Based on CNN and DCGAN for Calculation and Text Output,2019,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,63
+W2950821050,Zero-Effort Cross-Domain Gesture Recognition with Wi-Fi,2019,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,0,646
+W2952586546,WiGest: A ubiquitous WiFi-based gesture recognition system,2015,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,0,681
+W2953403651,A Skeleton Object Detection-Based Dynamic Gesture Recognition Method,2019,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,2
+W2953913754,Android GUI Search Using Hand-Drawn Sketches,2019,Computer Science,Human-Computer Interaction,Usability and User Interface Design,1,15
+W2954076244,Research on Multi-modal Interactive Control for Quadrotor UAV,2019,Computer Science,Human-Computer Interaction,Interactive and Immersive Displays,1,7
+W2972646711,Dwell Time Adaptive Three-Way Text Entry by Gaze,2019,Computer Science,Human-Computer Interaction,Gaze Tracking and Assistive Technology,1,3
+W2972907279,A Recognition Method for Hand Motion Direction Based on Charge Induction,2019,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,12
+W2980458824,AirContour: Building Contour-based Model for In-Air Writing Gesture Recognition,2019,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,36
+W2997121148,WiTrace: Centimeter-Level Passive Gesture Tracking Using OFDM Signals,2019,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,31
+W3005870719,Design and Realization of Eye Control System for Small Ground Unmanned Platform,2019,Computer Science,Human-Computer Interaction,Gaze Tracking and Assistive Technology,1,2
+W3035362115,Robust Dynamic Hand Gesture Interaction using LTE Terminals,2020,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,51
+W3041775401,An Empirical Evaluation on Arm Fatigue in Free Hand Interaction and Guidelines for Designing Natural User Interfaces in VR,2020,Computer Science,Human-Computer Interaction,Interactive and Immersive Displays,1,13
+W3044916598,Hand-adaptive user interface: improved gestural interaction in virtual reality,2020,Computer Science,Human-Computer Interaction,Interactive and Immersive Displays,1,48
+W3047212447,Dynamic Speed Warping: Similarity-Based One-shot Learning for Device-free Gesture Signals,2020,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,23
+W3084872497,AirTyping: a mid-air typing scheme based on leap motion,2020,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,11
+W3088010551,Simultaneous 3D hand detection and pose estimation using single depth images,2020,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,9
+W3094043060,Device-Free Secure Interaction With Hand Gestures in WiFi-Enabled IoT Environment,2020,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,46
+W3103709883,UltraGesture: Fine-Grained Gesture Sensing and Recognition,2020,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,86
+W3154753166,Gesture Recognition System Based on Neural Networks by Using COTS RFID Tag Array,2020,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,4
+W3199819798,DynaKey: Dynamic Keystroke Tracking Using a Head-Mounted Camera Device,2021,Computer Science,Human-Computer Interaction,Interactive and Immersive Displays,1,3
+W3205840949,Skeleton-Aware Neural Sign Language Translation,2021,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,51
+W3212530386,Quantifying Auditory Presence Using Electroencephalography,2021,Computer Science,Human-Computer Interaction,Virtual Reality Applications and Impacts,1,18
+W4200110030,Handwriting-Assistant: Reconstructing Continuous Strokes with Millimeter-level Accuracy via Attachable Inertial Sensors,2021,Computer Science,Human-Computer Interaction,Interactive and Immersive Displays,1,29
+W4210702870,A Gesture Recognition Method with a Charge Induction Array of Nine Electrodes,2022,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,0
+W4211050385,A Multi-sensor Gesture Interaction System for Human-robot Cooperation,2021,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,10
+W4213011881,VirtualCube: An Immersive 3D Video Communication System,2022,Computer Science,Human-Computer Interaction,Interactive and Immersive Displays,1,83
+W4220806243,Investigating the Potential Use of EEG for the Objective Measurement of Auditory Presence,2022,Computer Science,Human-Computer Interaction,Virtual Reality Applications and Impacts,1,5
+W4285232463,DSW: One-shot Learning Scheme for Device-free Acoustic Gesture Signals,2022,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,4
+W4293067778,GesMoSketch: A System for 3D Sketching in AR with One Mobile Device,2022,Computer Science,Human-Computer Interaction,Interactive and Immersive Displays,1,2
+W4294707236,A New Weighted Multi-Scale Descriptor for Hand Gesture Recognition,2022,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,0
+W4297263268,"Effect of icon size, icon position and sex on clicking motion when operating smartphones with single hand",2022,Computer Science,Human-Computer Interaction,Interactive and Immersive Displays,1,11
+W4303615462,Usability evaluation of two new presentation modes of scientific articles for academic reading,2022,Computer Science,Human-Computer Interaction,Usability and User Interface Design,1,3
+W4306179700,MoiréPose: ultra high precision camera-to-screen pose estimation based on Moiré pattern,2022,Computer Science,Human-Computer Interaction,Interactive and Immersive Displays,1,30
+W4310204418,A fine-grained gesture tracking system based on millimeter-wave,2022,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,4
+W4312497551,HeadTracker: Fine-Grained Head Orientation Tracking System Based on Headphones,2022,Computer Science,Human-Computer Interaction,Gaze Tracking and Assistive Technology,1,1
+W4312771235,RF-Siamese: Approaching Accurate RFID Gesture Recognition With One Sample,2022,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,40
+W4313152623,GazeFollowTR: A Method of Gaze Following with Reborn Mechanism,2022,Computer Science,Human-Computer Interaction,Gaze Tracking and Assistive Technology,1,1
+W4315777761,A Multi-modal Virtual-Real Fusion System for Multi-task Human-Computer Interaction,2022,Computer Science,Human-Computer Interaction,Interactive and Immersive Displays,1,1
+W4321488240,GestureSurface: VR Sketching through Assembling Scaffold Surface with Non-Dominant Hand,2023,Computer Science,Human-Computer Interaction,Interactive and Immersive Displays,1,26
+W4327977285,Virtual reality-assisted language learning: A follow-up review (2018–2022),2023,Computer Science,Human-Computer Interaction,Virtual Reality Applications and Impacts,1,120
+W4366598676,VisaudiBlow: Fine-grained Blowing Interaction Based on Visual and Auditory Detection,2023,Computer Science,Human-Computer Interaction,Interactive and Immersive Displays,1,5
+W4367662928,ARPad: Compound Spatial-Semantic Gesture Interaction in Augmented Reality,2023,Computer Science,Human-Computer Interaction,Interactive and Immersive Displays,1,0
+W4372260177,Sequence-Based Device-Free Gesture Recognition Framework for Multi-Channel Acoustic Signals,2023,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,7
+W4381855204,FMASketch: Freehand Mid-Air Sketching in AR,2023,Computer Science,Human-Computer Interaction,Interactive and Immersive Displays,1,5
+W4385768030,Contrastive Learning for Sign Language Recognition and Translation,2023,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,39
+W4386875516,Mobile Metaverse: A Road Map from Metaverse to Metavehicles,2023,Computer Science,Human-Computer Interaction,Virtual Reality Applications and Impacts,1,3
+W4386946040,Eye behavior recognition of eye–computer interaction,2023,Computer Science,Human-Computer Interaction,Gaze Tracking and Assistive Technology,1,4
+W4387969206,Towards Real-Time Sign Language Recognition and Translation on Edge Devices,2023,Computer Science,Human-Computer Interaction,Hand Gesture Recognition Systems,1,29
+W4388005590,"Socially Beneficial Metaverse: Framework, Technologies, Applications, and Challenges",2023,Computer Science,Human-Computer Interaction,Virtual Reality Applications and Impacts,1,2
+W4388947455,Data- and management-driven metaverse research,2023,Computer Science,Human-Computer Interaction,Virtual Reality Applications and Impacts,1,1

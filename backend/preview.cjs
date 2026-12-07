@@ -1,0 +1,36 @@
+// Render in the same sandboxed browser component as the user-facing workspace.
+const { chromium } = require('../web/node_modules/playwright-core');
+const fs = require('node:fs');
+const input = JSON.parse(fs.readFileSync(0, 'utf8'));
+async function main() {
+  const url = new URL(process.argv[2]);
+  const candidates = [process.env.ATLAS_CHROME, chromium.executablePath(),
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
+  const executablePath = candidates.find(x => x && fs.existsSync(x));
+  if (!executablePath) throw Error('Install Chrome/Chromium or set ATLAS_CHROME.');
+  const browser = await chromium.launch({executablePath, headless:true});
+  try {
+    const context = await browser.newContext({viewport:{width:900,height:540},acceptDownloads:false});
+    await context.route('**/*',route => {
+      const address = new URL(route.request().url());
+      if (address.origin === url.origin && !address.pathname.startsWith('/api/')) return route.continue();
+      return route.abort();
+    });
+    const page = await context.newPage();
+    await page.goto(url.href, {waitUntil:'load',timeout:12000});
+    const result = await page.evaluate(data => new Promise((resolve,reject) => {
+      const timer = setTimeout(() => reject(Error('Preview timed out waiting for visible output.')),12000);
+      window.addEventListener('message', function listener(event) {
+        if (event.data?.type !== 'preview-result') return;
+        window.removeEventListener('message', listener);
+        clearTimeout(timer);
+        resolve(event.data);
+      });
+      window.postMessage(data, '*');
+    }), input);
+    if (!result.ok) throw Error(result.error || 'No visible output.');
+    console.log('Rendered in Chromium · ' + (result.detail || 'preview passed'));
+  } finally { await browser.close(); }
+}
+main().catch(e=>{console.error(e.message);process.exitCode=1;});

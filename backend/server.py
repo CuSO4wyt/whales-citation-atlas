@@ -1,0 +1,209 @@
+"""Local HTTP API. Run with python3 -m backend.server after building web/."""
+
+import argparse
+import json
+import os
+import re
+import threading
+import uuid
+from datetime import datetime, timezone
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from . import agents, data
+
+NAME = r"[a-zA-Z0-9_-]{1,80}"
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+
+
+class Store:
+    def __init__(self, folder):
+        self.folder = folder
+        folder.mkdir(exist_ok=True, parents=True)
+        self.lock = threading.RLock()
+        self.rows = {}
+        for location in (data.ROOT / "examples" / "runs", folder):
+            for p in location.glob("*.json"):
+                row = json.loads(p.read_text())
+                if row.get("status") in ("running", "queued"):
+                    row.update(
+                        status="failed", error="Server stopped before publication."
+                    )
+                    self.save(row)
+                else:
+                    self.rows[row["run_id"]] = row
+
+    def save(self, row):
+        with self.lock:
+            path = self.folder / (row["run_id"] + ".json")
+            tmp = path.with_suffix(".tmp")
+            raw = json.dumps(row, ensure_ascii=False, allow_nan=False)
+            tmp.write_text(raw)
+            os.replace(tmp, path)
+            self.rows[row["run_id"]] = json.loads(raw)
+
+    def list(self, thread):
+        with self.lock:
+            return sorted(
+                (r for r in self.rows.values() if r["thread_id"] == thread),
+                key=lambda r: r["created_at"],
+            )
+
+    def submit(self, thread, question, request_id, db, preview_url):
+        with self.lock:
+            rows = self.list(thread)
+            for row in rows:
+                if row.get("request_id") == request_id:
+                    return row["run_id"]
+            if any(r["status"] in ("queued", "running") for r in rows):
+                raise BlockingIOError(
+                    "A request is already running in this conversation."
+                )
+            if (
+                sum(r["status"] in ("queued", "running") for r in self.rows.values())
+                >= 4
+            ):
+                raise BlockingIOError(
+                    "Four requests are running. Try again when one finishes."
+                )
+            old = next((r for r in reversed(rows) if r["status"] == "succeeded"), None)
+            rid = uuid.uuid4().hex[:16]
+            row = dict(
+                run_id=rid,
+                thread_id=thread,
+                request_id=request_id,
+                parent_run_id=old["run_id"] if old else None,
+                created_at=now(),
+                dataset_version=data.catalog()["dataset"]
+                + " / "
+                + json.loads((data.DATA / "manifest.json").read_text())[
+                    "date_retrieved_utc"
+                ],
+                question=question,
+                title="",
+                summary="",
+                events=[],
+                datasets={},
+                queries={},
+                source="",
+                status="queued",
+                error=None,
+            )
+            self.save(row)
+
+            def process():
+                row["status"] = "running"
+                self.save(row)
+                try:
+                    agents.run_job(row, old, db, preview_url, self.save)
+                    row["status"] = "succeeded"
+                except Exception as exc:
+                    row.update(status="failed", error=str(exc)[:1100])
+                row["finished_at"] = now()
+                self.save(row)
+
+            threading.Thread(target=process, daemon=True).start()
+            return rid
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def result(self, status, value):
+        body = json.dumps(value, ensure_ascii=False, allow_nan=False).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self):
+        route = re.fullmatch(f"/api/threads/({NAME})/runs", urlsplit(self.path).path)
+        if not route:
+            return self.result(404, {"error": "Unknown endpoint."})
+        try:
+            origin = self.headers.get("Origin")
+            if origin and urlsplit(origin).netloc != self.headers.get("Host"):
+                return self.result(403, {"error": "Use the local workspace."})
+            size = int(self.headers.get("Content-Length", 0))
+            if (
+                not 0 < size <= 18000
+                or self.headers.get_content_type() != "application/json"
+            ):
+                raise ValueError("Expected a small JSON request.")
+            req = json.loads(self.rfile.read(size))
+            question = req["question"].strip()
+            request_id = req["request_id"]
+            if not 0 < len(question) <= 5000 or not re.fullmatch(NAME, request_id):
+                raise ValueError("Invalid question or request identifier.")
+            rid = self.server.store.submit(
+                route[1], question, request_id, self.server.db, self.server.preview_url
+            )
+            self.result(202, {"run_id": rid})
+        except BlockingIOError as exc:
+            self.result(409, {"error": str(exc)})
+        except (ValueError, TypeError, AttributeError, KeyError) as exc:
+            self.result(400, {"error": str(exc)})
+
+    def do_GET(self):
+        path = urlsplit(self.path).path
+        if path == "/api/catalog":
+            return self.result(200, data.catalog())
+        if m := re.fullmatch(f"/api/threads/({NAME})/runs", path):
+            small = [
+                {
+                    k: v
+                    for k, v in r.items()
+                    if k
+                    in (
+                        "run_id",
+                        "thread_id",
+                        "parent_run_id",
+                        "question",
+                        "status",
+                        "title",
+                        "created_at",
+                        "error",
+                    )
+                }
+                for r in self.server.store.list(m[1])
+            ]
+            return self.result(200, {"runs": small})
+        if m := re.fullmatch(f"/api/runs/({NAME})", path):
+            with self.server.store.lock:
+                row = self.server.store.rows.get(m[1])
+            return self.result(200 if row else 404, row or {"error": "Run not found."})
+        if path.startswith("/api/"):
+            return self.result(404, {"error": "Unknown endpoint."})
+        return super().do_GET()
+
+    def list_directory(self, path):
+        return self.send_error(404)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--state", type=Path, default=data.ROOT / ".atlas")
+    args = parser.parse_args()
+    dist = data.ROOT / "web" / "dist"
+    if not (dist / "index.html").exists():
+        parser.error("Build the web app first: cd web && npm ci && npm run build")
+    db = data.prepare(args.state)
+    host = ThreadingHTTPServer(
+        ("127.0.0.1", args.port), partial(Handler, directory=str(dist))
+    )
+    host.store = Store(args.state / "runs")
+    host.db = db
+    host.preview_url = f"http://127.0.0.1:{host.server_port}/preview.html"
+    print(f"Research Atlas: http://127.0.0.1:{host.server_port}", flush=True)
+    host.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

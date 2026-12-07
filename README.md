@@ -1,0 +1,40 @@
+# Citation Atlas
+
+Ask a question about Nanjing University's HCI papers, inspect the SQL and rows behind the answer, and revise the visualization in the same conversation. A coordinator, an analyst and a view author make separate model calls. Their tools execute SQL and generated D3 or Observable Plot code against a frozen OpenAlex snapshot.
+
+[Demo video](demo/walkthrough.mp4) · [System design (PDF)](design/architecture.pdf) · [Recorded runs](examples/runs/) · [Data provenance](data/README.md)
+
+## Run the workspace
+
+Install Python 3.11+, Node 22.12+ with npm, and Google Chrome or Chromium. From a fresh clone:
+
+```sh
+make start
+```
+
+Open **http://127.0.0.1:8765**. Use **Saved examples** to inspect published runs on your own machine without making model calls. To ask a new question, configure an authenticated model CLI as described in [Backend setup](BACKEND.md). The website, database, rendering libraries and evidence files run locally. A new question sends the task, table definitions and small result previews to the configured model.
+
+## What happens to a question
+
+1. The coordinator reads the question, database catalog and previous successful result. It decides whether the follow-up needs new rows.
+2. The analyst writes SQL. A separate, read-only SQLite worker enforces query and output limits. The result keeps its named data tables and executed queries.
+3. The view agent searches the installed libraries, chooses how to encode the data and writes an interactive render function. An isolated browser preview returns errors for repair. A successful preview publishes a new version.
+4. The workspace exposes Chart, Data, Query and Source for that version. Run activity shows who called each tool. A later question can reuse a result or calculate a new one.
+
+![How a question becomes a verifiable view](design/architecture.png)
+
+The production roles use the same tools for new questions. The example SQL and chart code are published run outputs, accessible through the same interface.
+
+## Data and dependencies
+
+The snapshot covers all 58 works matching the institutional and primary-subfield filters over 2018–2023. It adds 40 shared references for network analysis. Its 250 directed edges point from the citing paper to the cited work. Publication counts use the 58 seed papers. A network can use a smaller, explicitly defined subset to keep links legible.
+
+| Component | Use |
+| --- | --- |
+| [OpenAlex](https://openalex.org/) | Frozen CC0 bibliographic records and citation edges. |
+| Python / SQLite | Local HTTP API, persistent run files, restricted SQL worker. |
+| [Claude Code](https://code.claude.com/docs/en/overview) or [Codex CLI](https://github.com/openai/codex) | Independent coordinator, analyst and view-author calls. |
+| [D3](https://d3js.org/) 7.9 / [Observable Plot](https://observablehq.com/plot/) 0.6.17 | Locally bundled visual encodings, layouts and interaction primitives selected by the model. |
+| [React](https://react.dev/) / [Vite](https://vite.dev/) / [Playwright](https://playwright.dev/) | Workspace, production build and preview of generated code in Chromium. |
+
+See [backend details](BACKEND.md) and the [frontend README](web/README.md) for model settings, local execution, prerequisites and smoke checks. `make verify` checks snapshot integrity, direction, and backend behavior. The reviewed snapshot ships in the repository. The OpenAlex API is needed only when collecting new data.

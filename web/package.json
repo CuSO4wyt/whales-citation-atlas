@@ -1,0 +1,23 @@
+{
+  "name": "whales-atlas-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "node build-runtime.mjs && vite build",
+    "predev": "node build-runtime.mjs",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "d3": "7.9.0",
+    "@observablehq/plot": "0.6.17"
+  },
+  "devDependencies": {
+    "vite": "6.1.6",
+    "esbuild": "0.25.12",
+    "playwright-core": "1.55.0"
+  }
+}

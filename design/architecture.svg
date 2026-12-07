@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="728" viewBox="0 0 1200 728" role="img"><title>How a question becomes a verifiable view</title><desc>A coordinator delegates to an analysis agent or reuses previous results. A view agent writes and previews code. A follow-up can reuse the rows or repeat the analysis.</desc>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 8,4 0,8" fill="#47716d"/></marker></defs>
+<rect width="1200" height="728" fill="#ffffff"/>
+<text x="48" y="49" font-family="Arial, sans-serif" font-size="18" font-weight="700" fill="#096459" text-anchor="start">CITATION ATLAS   /   SYSTEM DESIGN</text>
+<text x="48" y="106" font-family="Georgia, serif" font-size="41" font-weight="400" fill="#162e37" text-anchor="start">From a question to a verifiable view</text>
+<text x="49" y="148" font-family="Arial, sans-serif" font-size="22" font-weight="400" fill="#39515a" text-anchor="start">A follow-up can change the analysis, or keep its rows and change how they are drawn.</text>
+<path d="M48 176H1152" stroke="#c6d3d3" stroke-width="1.4"/>
+<rect x="48" y="248" width="230" height="135" rx="8" fill="#f1f5f5" stroke="#c6d3d3" stroke-width="1.5"/>
+<text x="65" y="283" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#096459" text-anchor="start">Question</text>
+<text x="65" y="316" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">User request and</text>
+<text x="65" y="341" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">last successful view</text>
+<rect x="334" y="248" width="235" height="135" rx="8" fill="#e9f4f0" stroke="#c6d3d3" stroke-width="1.5"/>
+<text x="351" y="283" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#096459" text-anchor="start">Coordinator</text>
+<text x="351" y="316" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">Selects tools using</text>
+<text x="351" y="341" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">the current context</text>
+<rect x="640" y="248" width="232" height="135" rx="8" fill="#e9f4f0" stroke="#c6d3d3" stroke-width="1.5"/>
+<text x="657" y="283" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#096459" text-anchor="start">Analysis agent</text>
+<text x="657" y="316" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">Inspects columns</text>
+<text x="657" y="341" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">and runs read-only SQL</text>
+<rect x="920" y="248" width="232" height="135" rx="8" fill="#faf1e6" stroke="#c6d3d3" stroke-width="1.5"/>
+<text x="937" y="283" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#85512b" text-anchor="start">Named results</text>
+<text x="937" y="316" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">Rows, schema and</text>
+<text x="937" y="341" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">the SQL that ran</text>
+<path d="M278 314 H329" fill="none" stroke="#47716d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M329.0 314.0 L319.0 318.0 L319.0 310.0 Z" fill="#47716d"/>
+<path d="M569 314 H635" fill="none" stroke="#47716d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M635.0 314.0 L625.0 318.0 L625.0 310.0 Z" fill="#47716d"/>
+<path d="M872 314 H915" fill="none" stroke="#47716d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M915.0 314.0 L905.0 318.0 L905.0 310.0 Z" fill="#47716d"/>
+<text x="643" y="227" font-family="Arial, sans-serif" font-size="18" font-weight="700" fill="#096459" text-anchor="start">If the data must change</text>
+<path d="M1036 383 V455" fill="none" stroke="#47716d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M1036.0 455.0 L1032.0 445.0 L1040.0 445.0 Z" fill="#47716d"/>
+<path d="M450 383 V421 H756 V455" fill="none" stroke="#47716d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6" />
+<path d="M756.0 455.0 L752.0 445.0 L760.0 445.0 Z" fill="#47716d"/>
+<text x="477" y="412" font-family="Arial, sans-serif" font-size="17" font-weight="400" fill="#096459" text-anchor="start">Reuse earlier results</text>
+<rect x="640" y="462" width="512" height="122" rx="8" fill="#e9f4f0" stroke="#c6d3d3" stroke-width="1.5"/>
+<text x="657" y="497" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#096459" text-anchor="start">View agent</text>
+<text x="657" y="530" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">Chooses library primitives, writes the view code</text>
+<text x="657" y="555" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">and previews it in an isolated browser frame.</text>
+<rect x="48" y="462" width="521" height="122" rx="8" fill="#f1f5f5" stroke="#c6d3d3" stroke-width="1.5"/>
+<text x="65" y="497" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#096459" text-anchor="start">Published version</text>
+<text x="65" y="530" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">Inspect the chart, data and code together.</text>
+<text x="65" y="555" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">A follow-up starts from this result.</text>
+<path d="M640 525 H574" fill="none" stroke="#47716d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M574.0 525.0 L584.0 521.0 L584.0 529.0 Z" fill="#47716d"/>
+<path d="M153 462 V389" fill="none" stroke="#47716d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6" />
+<path d="M153.0 389.0 L157.0 399.0 L149.0 399.0 Z" fill="#47716d"/>
+<text x="168" y="434" font-family="Arial, sans-serif" font-size="17" font-weight="400" fill="#096459" text-anchor="start">Follow-up</text>
+<path d="M48 624H1152" stroke="#c6d3d3" stroke-width="1.4"/>
+<text x="48" y="665" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#162e37" text-anchor="start">When a query or view fails</text>
+<text x="48" y="696" font-family="Arial, sans-serif" font-size="19" font-weight="400" fill="#39515a" text-anchor="start">The responsible agent receives the diagnostic for revision. The previous successful version remains available.</text>
+</svg>
