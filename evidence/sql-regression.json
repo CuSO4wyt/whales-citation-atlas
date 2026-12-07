@@ -1,0 +1,25 @@
+{
+  "test_type": "Deterministic regression on final worker",
+  "revision": "70bde85dd067771e06e18b2309213b79db308ad2",
+  "original_unseen_run": "64ff7bf506544200",
+  "original_unseen_revision": "754d974",
+  "original_query_results_unchanged": true,
+  "results": {
+    "seed_titles_by_colon": [
+      {
+        "title_group": "Contains colon",
+        "seed_paper_count": 29,
+        "percent_of_seed_papers": 50.0,
+        "total_seed_papers": 58
+      },
+      {
+        "title_group": "No colon",
+        "seed_paper_count": 29,
+        "percent_of_seed_papers": 50.0,
+        "total_seed_papers": 58
+      }
+    ]
+  },
+  "intermediate_result_query": "WITH nodes AS (SELECT citing_id FROM citations UNION SELECT cited_id FROM citations) SELECT count(*) AS n FROM nodes",
+  "distinct_endpoint_count": 80
+}
