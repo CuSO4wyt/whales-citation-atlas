@@ -225,27 +225,54 @@ try {
       .on("click",(_,d)=>showRow(panel,d,{from:"From",to:"To",n:"Citations"}));
   }`;
   const check = {action:"click",table:"links",where:{from:"A",to:"B"},columns:["from","to","n"]};
-  async function drawLinks(source) {
-    const result = await p.evaluate(({source, links}) => new Promise(resolve => {
+  async function drawView(page, source, datasets) {
+    const result = await page.evaluate(payload => new Promise(resolve => {
       const listener = event => {
         if (event.data?.type !== "preview-result") return;
         removeEventListener("message",listener);
         resolve(event.data);
       };
       addEventListener("message",listener);
-      window.postMessage({type:"render-preview",source,datasets:{links}}, "*");
-    }),{source, links});
+      window.postMessage({type:"render-preview",...payload}, "*");
+    }),{source, datasets});
     assert.equal(result.ok,true);
   }
+  const drawLinks = source => drawView(p, source, {links});
   await drawLinks(linkChart);
   await selectionChecks.checkInteraction(p,check,{links});
+  const managed = linkChart.replace("{d3,bindRow,showRow}", "{d3,selectRows}")
+    .replace('    svg.selectAll', '    const attach = selectRows(root,{table:"links",key:["from","to"],fields:{from:"From",to:"To",n:"Citations"}});\n    svg.selectAll')
+    .replace('.each(function(d){bindRow(this,{from:d.from,to:d.to});})', '.each(function(d){attach(this,d);})')
+    .replace('.on("click",(_,d)=>showRow(panel,d,{from:"From",to:"To",n:"Citations"}))','');
+  await drawLinks(managed);
+  await selectionChecks.checkInteraction(p,{action:"select_rows"},{links});
+  const chartFrame = p.frameLocator('iframe[title="Interactive analysis result"]');
+  await chartFrame.getByRole("button",{name:"A, B"}).press("Enter");
+  assert.equal(await chartFrame.locator('[data-atlas-readout="n"]').textContent(),"7");
   // A handler that always shows the first edge must fail on the reverse direction.
   await drawLinks(linkChart.replace("showRow(panel,d,", "showRow(panel,links[0],"));
   await assert.rejects(selectionChecks.checkInteraction(p,check,{links}), /Expected SQL fields/);
   await drawLinks(linkChart.replace('attr("fill","none")', 'attr("pointer-events","none").attr("fill","none")'));
   await assert.rejects(selectionChecks.checkInteraction(p,check,{links}), /real pointer click/);
+  const savedSelections = [
+    ["team-counts","papers_with_at_least_five_authors_by_year",["year"],["year","paper_count"]],
+    ["team-shares","papers_5plus_authors_by_year",["year"],["year","total_papers","papers_with_5plus_authors","percentage"]],
+    ["track-links","cross_track_edges",["source","target"],["source","target","citation_count"]],
+  ];
+  for (const [name,table,keys,columns] of savedSelections) {
+    const saved = JSON.parse(await readFile("../examples/vis-validation/row-selection/"+name+".json","utf8"));
+    for (const width of [390,1200]) {
+      await p.setViewportSize({width,height:810});
+      await drawView(p,saved.source,saved.datasets);
+      assert.equal(await chartFrame.locator("[data-atlas-key]").count(),saved.datasets[table].length);
+      for (const row of saved.datasets[table]) {
+        const where = Object.fromEntries(keys.map(field => [field,row[field]]));
+        await selectionChecks.checkInteraction(p,{action:"click",table,where,columns},saved.datasets);
+      }
+    }
+  }
   console.log(
-    "Pass: chart interaction, result tabs, failed-run data and SQL, chart-only retry, session history, desktop and mobile overflow, headless preview and diagnostics.",
+    "Pass: chart interaction, result tabs, failed-run data and SQL, chart-only retry, session history, desktop and mobile overflow, headless preview, named fields, all saved year and link selections at both widths.",
   );
 } finally {
   await browser?.close();

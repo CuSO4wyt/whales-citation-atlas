@@ -1,0 +1,122 @@
+{
+  "run_id": "4713bd62506d4f38",
+  "thread_id": "qa-vis-pct-dec7",
+  "request_id": "saved-draft-local-replay",
+  "parent_run_id": null,
+  "created_at": "2026-12-07T11:24:26.927+00:00",
+  "collection": "vis",
+  "dataset_version": "IEEE VIS research papers / 2026-12-07",
+  "question": "2013 到 2020 年，各年有至少五位作者的论文占多大比例？给出每年的百分比、符合条件的论文数和当年的论文总数。",
+  "title": "Five-or-more-author share by year (2013–2020)",
+  "summary": "Share of IEEE VIS seed papers with at least five authors per year, with qualifying counts and yearly totals labeled on each bar; select a bar to see its exact counts and percentage.",
+  "events": [
+    {
+      "actor": "Host",
+      "tool": "reuse",
+      "outcome": "Reused query results from a9d61f8dba954664"
+    },
+    {
+      "actor": "View agent",
+      "tool": "search_docs",
+      "outcome": "Observable Plot, d3-array, d3-array, d3-array"
+    },
+    {
+      "actor": "Host",
+      "tool": "replay_view",
+      "outcome": "Checking the saved chart against its original query results."
+    },
+    {
+      "actor": "View agent",
+      "tool": "preview",
+      "outcome": "Rendered in Chromium · selected readout matched SQL rows"
+    }
+  ],
+  "datasets": {
+    "papers_5plus_authors_by_year": [
+      {
+        "year": 2013,
+        "total_papers": 101,
+        "papers_with_5plus_authors": 40,
+        "percentage": 39.6
+      },
+      {
+        "year": 2014,
+        "total_papers": 133,
+        "papers_with_5plus_authors": 63,
+        "percentage": 47.37
+      },
+      {
+        "year": 2015,
+        "total_papers": 127,
+        "papers_with_5plus_authors": 57,
+        "percentage": 44.88
+      },
+      {
+        "year": 2016,
+        "total_papers": 115,
+        "papers_with_5plus_authors": 55,
+        "percentage": 47.83
+      },
+      {
+        "year": 2017,
+        "total_papers": 114,
+        "papers_with_5plus_authors": 61,
+        "percentage": 53.51
+      },
+      {
+        "year": 2018,
+        "total_papers": 127,
+        "papers_with_5plus_authors": 62,
+        "percentage": 48.82
+      },
+      {
+        "year": 2019,
+        "total_papers": 129,
+        "papers_with_5plus_authors": 77,
+        "percentage": 59.69
+      },
+      {
+        "year": 2020,
+        "total_papers": 157,
+        "papers_with_5plus_authors": 89,
+        "percentage": 56.69
+      }
+    ]
+  },
+  "queries": {
+    "papers_5plus_authors_by_year": "WITH years(year) AS (VALUES (2013),(2014),(2015),(2016),(2017),(2018),(2019),(2020)),\nper_work AS (\n  SELECT w.id AS work_id, w.year AS year, COUNT(a.work_id) AS author_count\n  FROM works w\n  LEFT JOIN authorships a ON a.work_id = w.id\n  WHERE w.is_seed = 1 AND w.year BETWEEN 2013 AND 2020\n  GROUP BY w.id, w.year\n),\nagg AS (\n  SELECT year,\n         COUNT(*) AS total_papers,\n         SUM(CASE WHEN author_count >= 5 THEN 1 ELSE 0 END) AS papers_with_5plus_authors\n  FROM per_work\n  GROUP BY year\n)\nSELECT y.year AS year,\n       COALESCE(agg.total_papers, 0) AS total_papers,\n       COALESCE(agg.papers_with_5plus_authors, 0) AS papers_with_5plus_authors,\n       ROUND(100.0 * COALESCE(agg.papers_with_5plus_authors, 0) / NULLIF(agg.total_papers, 0), 2) AS percentage\nFROM years y\nLEFT JOIN agg ON agg.year = y.year\nORDER BY y.year ASC;"
+  },
+  "source": "function render(root, datasets, {d3, Plot, selectRows}) {\n  const rows = (datasets.papers_5plus_authors_by_year || [])\n    .map(d => ({ year: +d.year, total_papers: +d.total_papers, papers_with_5plus_authors: +d.papers_with_5plus_authors, percentage: +d.percentage }))\n    .sort((a, b) => a.year - b.year);\n\n  root.innerHTML = '';\n  const wrap = document.createElement('div');\n  wrap.style.cssText = 'font-family:system-ui,-apple-system,sans-serif;color:#1f2933;width:100%;position:relative';\n  root.appendChild(wrap);\n\n  if (!rows.length) {\n    wrap.innerHTML = '<p style=\"font-size:13px;color:#52606d;padding:12px 4px\">No seed papers with author data in 2013–2020.</p>';\n    return;\n  }\n\n  const W = Math.max(300, Math.min(root.clientWidth || 390, 720));\n  const H = 300;\n  const m = { top: 24, right: 14, bottom: 44, left: 42 };\n  const iw = W - m.left - m.right, ih = H - m.top - m.bottom;\n\n  const svg = d3.select(wrap).append('svg')\n    .attr('width', W).attr('height', H).style('display','block')\n    .attr('role', 'group').attr('aria-label', 'Percentage of seed papers with at least five authors by year');\n  const g = svg.append('g').attr('transform', `translate(${m.left},${m.top})`);\n\n  const x = d3.scaleBand().domain(rows.map(d => d.year)).range([0, iw]).paddingInner(0.28).paddingOuter(0.14);\n  const yMax = Math.max(10, Math.ceil((d3.max(rows, d => d.percentage) || 60) / 10) * 10);\n  const y = d3.scaleLinear().domain([0, yMax]).range([ih, 0]);\n  const yt = y.ticks(4);\n\n  g.append('g').selectAll('line').data(yt).join('line')\n    .attr('x1', 0).attr('x2', iw).attr('y1', d => y(d)).attr('y2', d => y(d))\n    .attr('stroke', '#e4e7eb').attr('stroke-width', 1);\n  g.append('g').selectAll('text').data(yt).join('text')\n    .attr('x', -8).attr('y', d => y(d) + 4).attr('text-anchor', 'end')\n    .attr('font-size', 10.5).attr('fill', '#52606d').text(d => d + '%');\n  g.append('g').selectAll('text').data(rows).join('text')\n    .attr('x', d => x(d.year) + x.bandwidth() / 2).attr('y', ih + 18).attr('text-anchor', 'middle')\n    .attr('font-size', 10.5).attr('fill', '#52606d').text(d => d.year);\n\n  // subtle axis baseline\n  g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', ih).attr('y2', ih)\n    .attr('stroke', '#9aa5b1').attr('stroke-width', 1);\n\n  const bars = g.selectAll('rect').data(rows).join('rect')\n    .attr('x', d => x(d.year)).attr('width', x.bandwidth())\n    .attr('y', d => y(d.percentage)).attr('height', d => Math.max(0, ih - y(d.percentage)))\n    .attr('fill', '#3e7cb1').attr('rx', 2)\n    .style('cursor', 'pointer')\n    .attr('tabindex', 0)\n    .attr('role', 'button')\n    .attr('aria-label', d => `${d.year}: ${d.percentage}% (${d.papers_with_5plus_authors} of ${d.total_papers} papers)`);\n\n  g.append('g').selectAll('text').data(rows).join('text')\n    .attr('x', d => x(d.year) + x.bandwidth() / 2).attr('y', d => y(d.percentage) - 6)\n    .attr('text-anchor', 'middle').attr('font-size', 10).attr('fill', '#334e68')\n    .text(d => d.papers_with_5plus_authors + '/' + d.total_papers);\n\n  const attach = selectRows(wrap, {\n    table: 'papers_5plus_authors_by_year',\n    key: ['year'],\n    fields: { year: 'Year', papers_with_5plus_authors: 'Papers with 5+ authors', total_papers: 'Total papers', percentage: 'Share (%)' }\n  }, (row, el) => {\n    const sel = d3.select(el);\n    const pick = row && +row.year;\n    bars.attr('fill', b => (pick != null && +b.year === pick) ? '#0b4f6c' : (b.year === 2013 ? '#3e7cb1' : '#3e7cb1'));\n  });\n\n  bars.each(function(d) {\n    if (d.year === 2013) this.setAttribute('data-atlas-probe', '');\n    attach(this, d);\n  });\n\n  const hint = document.createElement('div');\n  hint.style.cssText = 'font-size:11px;color:#829ab1;margin-top:2px';\n  hint.textContent = 'Labels show qualifying papers / total papers. Select a bar (click or Enter) for exact counts and share.';\n  wrap.appendChild(hint);\n}",
+  "status": "succeeded",
+  "error": null,
+  "retry_view_of": "5d5b8b409fa44bbd",
+  "usage": {
+    "api_calls": 0,
+    "local_cache_hits": 0,
+    "calls": []
+  },
+  "delegation": {
+    "data": "query",
+    "analysis_task": "Using the catalog, compute per year from 2013 through 2020 for seed papers only (works.is_seed = 1): total papers per year as COUNT(DISTINCT works.id); qualifying papers as COUNT(DISTINCT works.id) where the number of rows in authorships for that work is at least 5 (COUNT(authorships.work_id) grouped by works.id >= 5); and percentage = qualifying / total * 100. Preserve one row per year even when numerator is zero by using LEFT JOIN authorships on works.id and conditional aggregation. Return columns: year, total_papers, papers_with_5plus_authors, percentage. Order by year ascending.",
+    "view_task": "Display a bar chart by year from 2013 to 2020 showing the percentage of seed papers with at least five authors, with tooltips or labels including papers_with_5plus_authors and total_papers for each year. Use a single percentage axis and annotate the counts so both proportion and sample size are visible.",
+    "docs_query": "works authorships seed papers group by year count authors per paper percentage at least five authors conditional aggregation"
+  },
+  "columns": {
+    "papers_5plus_authors_by_year": [
+      "year",
+      "total_papers",
+      "papers_with_5plus_authors",
+      "percentage"
+    ]
+  },
+  "scope": "All seed papers (works.is_seed = 1) from IEEE VIS 2013–2020, counted per year; a paper qualifies if its authorships row count is at least 5. Years with no seed papers would still appear with zero counts.",
+  "data_run_id": "a9d61f8dba954664",
+  "interaction_check": {
+    "action": "select_rows",
+    "table": "papers_5plus_authors_by_year",
+    "where": {
+      "year": 2020
+    }
+  },
+  "finished_at": "2026-12-07T11:24:28.150+00:00"
+}

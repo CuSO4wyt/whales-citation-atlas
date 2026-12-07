@@ -138,6 +138,15 @@ async function checkRowSelection(frame, check, datasets) {
 
 async function checkInteraction(page, check, datasets) {
   const frame = page.frameLocator('iframe[title="Interactive analysis result"]');
+  if (check.action === "select_rows") {
+    const panel = frame.locator("[data-atlas-selection]");
+    if (await panel.count() !== 1) throw Error("Call selectRows once for the main selection and attach its marks.");
+    const spec = JSON.parse(await panel.getAttribute("data-atlas-selection"));
+    const control = frame.locator("[data-atlas-key]").first();
+    if (!await control.count()) throw Error("Attach selectable marks to their actual data rows.");
+    const where = JSON.parse(await control.getAttribute("data-atlas-key"));
+    return checkRowSelection(frame, {...spec, where}, datasets);
+  }
   if ("columns" in check) return checkRowSelection(frame, check, datasets);
   const expected = expectedReadout(check, datasets);
   const readout = check.readout || "[data-atlas-readout]";

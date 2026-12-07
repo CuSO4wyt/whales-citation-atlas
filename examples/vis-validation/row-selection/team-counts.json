@@ -1,0 +1,101 @@
+{
+  "run_id": "35ce0fc29b924674",
+  "thread_id": "qa-vis-teams-dec7",
+  "request_id": "saved-draft-local-replay",
+  "parent_run_id": null,
+  "created_at": "2026-12-07T11:24:26.927+00:00",
+  "collection": "vis",
+  "dataset_version": "IEEE VIS research papers / 2026-12-07",
+  "question": "2013 到 2020 年，每年有多少篇 VIS 论文由至少五位作者署名？画出各年的篇数，点一个年份能看见具体数字。",
+  "title": "Papers with five or more authors, by year (2013–2020)",
+  "summary": "Vertical bars count seed IEEE VIS papers per year authored by at least five people, all eight years 2013–2020 shown with zero-height bars retained. Click or focus-and-Enter a bar to highlight that year and reveal its exact count via the selectRows readout.",
+  "events": [
+    {
+      "actor": "Host",
+      "tool": "reuse",
+      "outcome": "Reused query results from 8558eb15e0cd4382"
+    },
+    {
+      "actor": "View agent",
+      "tool": "search_docs",
+      "outcome": "Observable Plot, d3-selection, d3-selection, d3-transition"
+    },
+    {
+      "actor": "Host",
+      "tool": "replay_view",
+      "outcome": "Checking the saved chart against its original query results."
+    },
+    {
+      "actor": "View agent",
+      "tool": "preview",
+      "outcome": "Rendered in Chromium · selected readout matched SQL rows"
+    }
+  ],
+  "datasets": {
+    "papers_with_at_least_five_authors_by_year": [
+      {
+        "year": 2013,
+        "paper_count": 40
+      },
+      {
+        "year": 2014,
+        "paper_count": 63
+      },
+      {
+        "year": 2015,
+        "paper_count": 57
+      },
+      {
+        "year": 2016,
+        "paper_count": 55
+      },
+      {
+        "year": 2017,
+        "paper_count": 61
+      },
+      {
+        "year": 2018,
+        "paper_count": 62
+      },
+      {
+        "year": 2019,
+        "paper_count": 77
+      },
+      {
+        "year": 2020,
+        "paper_count": 89
+      }
+    ]
+  },
+  "queries": {
+    "papers_with_at_least_five_authors_by_year": "WITH years(year) AS (SELECT 2013 UNION ALL SELECT 2014 UNION ALL SELECT 2015 UNION ALL SELECT 2016 UNION ALL SELECT 2017 UNION ALL SELECT 2018 UNION ALL SELECT 2019 UNION ALL SELECT 2020), author_counts AS (SELECT w.id AS work_id, w.year AS year, COUNT(a.author) AS author_count FROM works w JOIN authorships a ON a.work_id = w.id WHERE w.is_seed = 1 AND w.year BETWEEN 2013 AND 2020 GROUP BY w.id, w.year), qualifying AS (SELECT year, COUNT(DISTINCT work_id) AS paper_count FROM author_counts WHERE author_count >= 5 GROUP BY year) SELECT y.year AS year, COALESCE(q.paper_count, 0) AS paper_count FROM years y LEFT JOIN qualifying q ON q.year = y.year ORDER BY y.year ASC;"
+  },
+  "source": "function render(root, datasets, {d3, Plot, selectRows}) {\n  const rows = (datasets.papers_with_at_least_five_authors_by_year || []).slice()\n    .sort((a, b) => a.year - b.year)\n    .map(d => ({year: +d.year, paper_count: +d.paper_count}));\n\n  root.innerHTML = '';\n  const width = Math.max(280, root.clientWidth || 600);\n  const height = 360;\n  const m = {top: 16, right: 16, bottom: 64, left: 50};\n\n  const wrap = d3.select(root).append('div')\n    .style('position', 'relative')\n    .style('width', width + 'px')\n    .style('font-family', 'sans-serif')\n    .style('color', '#333');\n\n  if (!rows.length) {\n    wrap.append('div').style('padding', '16px').style('color', '#555')\n      .text('No qualifying papers found for 2013–2020.');\n    return;\n  }\n\n  const svg = wrap.append('svg')\n    .attr('width', width).attr('height', height)\n    .attr('role', 'img')\n    .attr('aria-label', 'VIS papers with at least five authors per year')\n    .style('display', 'block');\n\n  const iw = width - m.left - m.right;\n  const ih = height - m.top - m.bottom;\n  const g = svg.append('g').attr('transform', `translate(${m.left},${m.top})`);\n\n  const x = d3.scaleBand().domain(rows.map(d => d.year)).range([0, iw]).padding(0.26);\n  const ymax = d3.max(rows, d => d.paper_count) || 1;\n  const y = d3.scaleLinear().domain([0, ymax]).nice().range([ih, 0]);\n\n  g.append('g').selectAll('line').data(y.ticks(5)).join('line')\n    .attr('x1', 0).attr('x2', iw).attr('y1', d => y(d)).attr('y2', d => y(d))\n    .attr('stroke', '#ececec');\n\n  g.append('g').call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('d')))\n    .call(s => s.selectAll('text').style('font-size', '11px').style('fill', '#555'))\n    .call(s => s.selectAll('line').attr('stroke', '#ccc'))\n    .call(s => s.select('.domain').attr('stroke', '#ccc'));\n\n  g.append('g').attr('transform', `translate(0,${ih})`)\n    .call(d3.axisBottom(x).tickFormat(d3.format('d')).tickSize(4))\n    .call(s => s.selectAll('text').style('font-size', '11px').style('fill', '#555'))\n    .call(s => s.selectAll('line').attr('stroke', '#ccc'))\n    .call(s => s.select('.domain').attr('stroke', '#ccc'));\n\n  g.append('text').attr('x', iw / 2).attr('y', ih + 42)\n    .attr('text-anchor', 'middle').style('font-size', '12px').style('fill', '#333')\n    .text('Year');\n  g.append('text').attr('transform', 'rotate(-90)')\n    .attr('x', -ih / 2).attr('y', -32).attr('text-anchor', 'middle')\n    .style('font-size', '12px').style('fill', '#333')\n    .text('Papers with ≥5 authors');\n\n  const baseColor = '#4a78b5';\n  const selColor = '#c8542b';\n\n  const bars = g.append('g').selectAll('rect').data(rows, d => d.year).join('rect')\n    .attr('x', d => x(d.year))\n    .attr('width', x.bandwidth())\n    .attr('y', d => y(d.paper_count))\n    .attr('height', d => Math.max(0, ih - y(d.paper_count)))\n    .attr('fill', baseColor)\n    .attr('rx', 2)\n    .attr('tabindex', 0)\n    .attr('role', 'button')\n    .attr('aria-label', d => d.year + ': ' + d.paper_count + ' papers')\n    .style('cursor', 'pointer')\n    .style('outline', 'none');\n\n  g.append('g').selectAll('line').data(rows.filter(d => d.paper_count === 0)).join('line')\n    .attr('x1', d => x(d.year)).attr('x2', d => x(d.year) + x.bandwidth())\n    .attr('y1', ih).attr('y2', ih).attr('stroke', '#9bb3d4').attr('stroke-width', 3);\n\n  const highlight = (row, el) => {\n    bars.attr('fill', d => d.year === row.year ? selColor : baseColor)\n      .attr('opacity', d => d.year === row.year ? 1 : 0.6);\n  };\n\n  const attach = selectRows(wrap.node(), {\n    table: 'papers_with_at_least_five_authors_by_year',\n    key: ['year'],\n    fields: {year: 'Year', paper_count: 'Papers with ≥5 authors'}\n  }, highlight);\n\n  bars.each(function (d) { attach(this, d); });\n\n  const probe = bars.filter(d => d.year === 2016);\n  probe.attr('data-atlas-probe', '');\n}",
+  "status": "succeeded",
+  "error": null,
+  "retry_view_of": "94cc4029b45548c9",
+  "usage": {
+    "api_calls": 0,
+    "local_cache_hits": 0,
+    "calls": []
+  },
+  "delegation": {
+    "data": "query",
+    "analysis_task": "Join works to authorships on works.id = authorships.work_id, filter to seed papers (works.is_seed = 1) and publication years 2013–2020 inclusive. Group by works.year and count author rows per work (COUNT(authorships.author)); keep works having at least 5 authors; then count distinct works per year. Return one row per year in 2013–2020 with columns year and paper_count, including years with zero if any, ordered by year ascending. Do not use cited_by_count; count authorships rows for the five-author threshold.",
+    "view_task": "Draw a vertical bar chart with year on the x-axis (2013–2020, treated as ordered categories) and number of papers with at least five authors on the y-axis. Label both axes and title it clearly. Enable clicking a bar to select that year and display the exact paper count as a tooltip or annotation near the selected bar; keep other bars visible and highlight the selected one. Use a single-series color and show zero-height bars for years with no qualifying papers.",
+    "docs_query": "bar chart click select show value tooltip annotation ordered year axis"
+  },
+  "columns": {
+    "papers_with_at_least_five_authors_by_year": [
+      "year",
+      "paper_count"
+    ]
+  },
+  "scope": "Seed IEEE VIS papers published 2013–2020, counting distinct papers per year with at least five authorship rows; all eight years included, with zero counts retained.",
+  "data_run_id": "8558eb15e0cd4382",
+  "interaction_check": {
+    "action": "select_rows",
+    "table": "papers_with_at_least_five_authors_by_year"
+  },
+  "finished_at": "2026-12-07T11:24:28.150+00:00"
+}

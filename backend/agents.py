@@ -260,10 +260,10 @@ def library_search(words):
 
 COORD = """Delegate this request. Set data to the single word query or reuse. SQL is the analyst's job. The exact output keys are {"data":"query","analysis_task":"describe the computation", "view_task":"describe the visual task", "docs_query":"API search terms"}. Reuse only if the latest successful result already has all needed rows, columns and sample. Adapt to the user's question. Preserve selected rows and edge direction for a pure change of layout. Respect prior scope. Scope counts to seed papers unless context is requested. Produce no invented findings."""
 ANALYST = """You can request catalog or query. Catalog is already provided. Return {"queries":{"descriptive_name":"one SQLite SELECT or WITH ... SELECT per result",...}}. The host executes them and returns errors for repair. Compute in SQL, use clear aliases, provide all columns and keys needed for the requested view. Include labels/meaning useful to readers. For relations include stable endpoint IDs and relevant node labels/categories. Do not invent data. Include every relevant row within limits; if subsetting explain your selection in 'scope'. Also return {"scope":"short description of the actual selected data"} within the same object."""
-VIEW = """Create an original interactive view for this specific request. Return one JSON object with four top-level fields in this order: interaction_check, title, summary, source. Write the check before the JavaScript. A nonempty result requires interaction_check with action, table, where and displayed columns or a grouped count. Use a short descriptive title, a brief summary grounded in the actual scope and a JavaScript function render(root, datasets, {d3, Plot, bindRow, showRow}). The supplied previews are abbreviated but datasets[name] contains ALL rows. Use installed D3 7.9 and/or Observable Plot 0.6.17. Use the supplied libraries, helpers, data and browser DOM. Use no network, imports, eval or external dependencies. Size the view to the actual container and keep labels legible at a 390px viewport. Use adequate bottom and side margins; aim for 420px high or less; the container is white. Treat titles as text. Make at least one meaningful, discoverable pointer or keyboard interaction. Titles and explanatory captions live outside the view, so avoid duplicate headings. Implement the requested algorithm in the generated code. Make selected counts and labels agree with the underlying rows and their direction. Keep layout and handlers bounded and clean up any simulation. Numeric fields are JSON numbers. For a change request reuse the previous view where helpful. If table contains zero rows render a visible empty-state explanation. Never emulate a chart using a screenshot. Keep code concise. If there are many labels, show a short label or legend by default and full text on interaction."""
+VIEW = """Create an original interactive view for this specific request. Return one JSON object with four top-level fields in this order: interaction_check, title, summary, source. Write the check before the JavaScript. A nonempty result requires interaction_check with action, table, where and displayed columns or a grouped count. Use a short descriptive title, a brief summary grounded in the actual scope and a JavaScript function render(root, datasets, {d3, Plot, selectRows}). The supplied previews are abbreviated but datasets[name] contains ALL rows. Use installed D3 7.9 and/or Observable Plot 0.6.17. Use the supplied libraries, helpers, data and browser DOM. Use no network, imports, eval or external dependencies. Size the view to the actual container and keep labels legible at a 390px viewport. Use adequate bottom and side margins; aim for 420px high or less; the container is white. Treat titles as text. Make at least one meaningful, discoverable pointer or keyboard interaction. Titles and explanatory captions live outside the view, so avoid duplicate headings. Implement the requested algorithm in the generated code. Make selected counts and labels agree with the underlying rows and their direction. Keep layout and handlers bounded and clean up any simulation. Numeric fields are JSON numbers. For a change request reuse the previous view where helpful. If table contains zero rows render a visible empty-state explanation. Never emulate a chart using a screenshot. Keep code concise. If there are many labels, show a short label or legend by default and full text on interaction."""
 
 
-VIEW += """ For a chart that lets the reader select a SQL row (a year, paper, directed edge, matrix cell, etc.), use the supplied render helpers {d3, Plot, bindRow, showRow}. Return an interaction_check with action, table, where (one unique row key) and columns (the displayed SQL field names, including the row identifier). For example: {"action":"click","table":"annual","where":{"year":2016},"columns":["year","papers"]}. Use the actual table and field names. Bind EVERY selectable mark to its row: marks.each(function(d){bindRow(this,{year:d.year})}). For directed edges use both original endpoint IDs as the key. No manually chosen probe is needed for this format. Bind to the interactive element, including a wide transparent stroke along a clickable curve. In the event handler pass the selected datum to showRow(panel,d,{year:"Year",papers:"Papers"}), where panel is a DOM element or D3 selection and labels use the requested language. Write units in labels. For transformed data preserve the original row and pass its real values. The host independently selects rows and checks each displayed field against SQL.
+VIEW += """ For selecting one SQL row at a time, return interaction_check: {"action":"select_rows"}. Use selectRows(panel, spec, optionalHighlight) from the render helpers. This registers the actual click/keyboard interaction and creates its visible readout; let it own both. Example: const attach = selectRows(panel,{table:"annual",key:["year"],fields:{year:"Year",papers:"Papers"}}); bars.each(function(d){attach(this,d)}). Supply your actual SQL table, its unique key field(s), and user-facing labels for the fields needed to answer the question. Pass a DOM node or D3 selection as panel. The optional highlight(row, element) handles styling only. Set action:"hover" in the spec for hover. For directed relations key on both endpoint IDs, and attach to a generous hit stroke along the actual curve. Layout can transform positions; retain the SQL key on each mark. Do not write a second readout, manual test target or separate click handler. The host will select contrasting records and compare named fields.
 For a grouped count or a list spanning multiple SQL rows, use the single-column format instead: mark one initially unselected control with data-atlas-probe, and mark only the displayed values for the checked SQL column with data-atlas-readout. Omit column when checking the count of matching rows. Keep labels and units outside the marked values. Allowed actions: click, hover, enter. For entirely empty results omit the check."""
 
 
@@ -476,14 +476,20 @@ def run_job(record, old, db, preview_url, save, retry_view=None):
     }
     if retry_view is not None:
         view["previous_chart_error"] = retry_view.get("error") or "No chart was published."
-        view["repair_task"] = "For a failed single-row interaction, use bindRow and showRow with named columns. Bind each interactive mark with bindRow(mark, key) and call showRow(panelNode, clickedRow, labels) in its handler. Keep the analysis data and requested view."
+        view["repair_task"] = "For a failed single-row interaction, replace old click handlers and their readout with selectRows(panel, spec). Attach each interactive mark to its datum. Return interaction_check with action select_rows. Keep the requested layout and data."
         if retry_view.get("unpublished_view"):
             view["previous_attempt"] = retry_view["unpublished_view"]
     view_attempts = 1 if retry_view is not None else 3
-    for attempt in range(view_attempts):
+    saved_draft = view.get("previous_attempt") if retry_view is not None else None
+    replay = isinstance(saved_draft, dict) and isinstance(saved_draft.get("interaction_check"), dict)
+    for attempt in range(view_attempts + int(replay)):
         draft = None
         try:
-            draft = call("View agent", VIEW, view)
+            if replay and attempt == 0:
+                log("Host", "replay_view", "Checking the saved chart against its original query results.")
+                draft = saved_draft
+            else:
+                draft = call("View agent", VIEW, view)
             if not all(
                 isinstance(draft.get(k), str) and draft[k].strip()
                 for k in ("title", "summary")
@@ -496,8 +502,8 @@ def run_job(record, old, db, preview_url, save, retry_view=None):
             if any(record["datasets"].values()):
                 check = draft.get("interaction_check")
                 required = ("action", "table")
-                if not isinstance(check, dict) or not all(isinstance(check.get(k), str) and check[k].strip() for k in required):
-                    raise ValueError("Supply interaction_check.action and table, and mark the control and visible value in the view.")
+                if not isinstance(check, dict) or (check.get("action") != "select_rows" and not all(isinstance(check.get(k), str) and check[k].strip() for k in required)):
+                    raise ValueError("Use action select_rows and selectRows for single-row selections, or supply action and table for a grouped check.")
                 check = {k: check[k] for k in ("action", "table", "where", "column", "columns") if k in check}
             log("View agent", "preview", preview_view(code, record["datasets"], preview_url, check))
             if check:
@@ -511,6 +517,6 @@ def run_job(record, old, db, preview_url, save, retry_view=None):
             if isinstance(draft, dict) and isinstance(draft.get("source"), str) and len(draft["source"]) < 65000:
                 record["unpublished_view"] = {k: draft[k] for k in ("source", "title", "summary", "interaction_check") if k in draft}
             log("View agent", "validate_view" if draft is None else "preview", str(exc))
-            if attempt + 1 == view_attempts:
+            if attempt + 1 == view_attempts + int(replay):
                 raise
             view.update(previous_attempt=draft, error=str(exc))

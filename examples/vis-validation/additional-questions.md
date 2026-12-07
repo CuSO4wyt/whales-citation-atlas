@@ -31,3 +31,15 @@ Data available. All six directed counts matched. Of the 1,089 cross-track citati
 The first question used three DeepSeek calls in an empty conversation. Submitting the identical question in a different empty conversation with the same collection and model produced three local cache hits and zero API calls. The query and browser verification ran again. The rows and chart source matched the original. [Open repeat](http://127.0.0.1:8765/?thread=qa-vis-coverage-dec7-repeat&run=a64406f672ab4bd5)
 
 The six questions, two chart-only retries and one cache replay used 27 API calls in total.
+
+## Recheck after changing chart selection
+
+The three failing questions were redrawn with the same SQL rows. Each generated view now registers its marks with a shared selection handler. The handler reads the selected row by key and shows its named fields. All eight years in each author chart and all six directions in the citation network passed browser checks at widths of 390 and 1,200 pixels.
+
+| Question | Result on the final runtime |
+| --- | --- |
+| Annual count of papers with at least five authors | [Run record](row-selection/team-counts.json). Selecting 2016 shows 55 papers. |
+| Annual share of papers with at least five authors | [Run record](row-selection/team-shares.json). Selecting 2020 shows 89 qualifying papers out of 157 (56.69%). |
+| Directed citations between tracks | [Run record](row-selection/track-links.json). Selecting VAST to InfoVis shows 551. Selecting the reverse direction shows 275. |
+
+Each of the three final chart drafts came from one view call on saved data. The network passed immediately. The first runtime cleared the chart wrapper when displaying details in the two author charts. After the shared handler was fixed to own a separate detail area, both unchanged drafts passed on local replay with zero further model calls. Earlier development attempts also used the model. These are recovery results on known failures; the original six-question results above report the first run.

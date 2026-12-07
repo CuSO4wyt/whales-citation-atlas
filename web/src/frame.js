@@ -47,6 +47,52 @@ function showRow(panel, row, labels) {
   container.replaceChildren(details);
 }
 
+// The agent draws the marks. The runtime owns hit-to-row lookup, input
+// events and the visible detail panel for a selection of one SQL row.
+function makeRowSelection(datasets, panel, {table, key, fields, action = "click"}, onSelect) {
+  const container = panel.node?.() ?? panel;
+  const rows = datasets[table];
+  if (!rows?.length || !Array.isArray(key) || !key.length || !fields || !Object.keys(fields).length ||
+      ![...key, ...Object.keys(fields)].every(field => Object.hasOwn(rows[0], field)) ||
+      !["click", "hover"].includes(action)) {
+    throw Error("selectRows requires a SQL table, key columns, displayed fields, and click or hover.");
+  }
+  const rowKey = row => JSON.stringify(Object.fromEntries(key.map(f => [f, row[f]])));
+  const index = new Map(rows.map(row => [rowKey(row), row]));
+  if (index.size !== rows.length) throw Error("selectRows needs a unique key per SQL row.");
+  // A layout may supply the whole chart wrapper. Replace only our own readout.
+  const detail = document.createElement("div");
+  detail.dataset.atlasSelection = JSON.stringify({table, key, columns: Object.keys(fields), action});
+  detail.setAttribute("aria-live", "polite");
+  container.append(detail);
+  let current;
+  return (control, datum) => {
+    const el = control.node?.() ?? control;
+    const id = rowKey(datum);
+    const row = index.get(id);
+    if (!row) throw Error("No SQL row matches this mark: " + id);
+    el.dataset.atlasKey = id;
+    el.setAttribute("tabindex", "0");
+    el.setAttribute("role", "button");
+    el.setAttribute("aria-pressed", "false");
+    if (!el.hasAttribute("aria-label")) el.setAttribute("aria-label", key.map(f => row[f]).join(", "));
+    function select() {
+      current?.setAttribute("aria-pressed", "false");
+      current = el;
+      el.setAttribute("aria-pressed", "true");
+      showRow(detail, row, fields);
+      onSelect?.(row, el);
+    }
+    el.addEventListener("click", select);
+    if (action === "hover") el.addEventListener("pointerenter", select);
+    el.addEventListener("keydown", event => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      select();
+    });
+  };
+}
+
 // Generated render functions can use these frame-local helpers directly too.
 Object.assign(window, {bindRow, showRow});
 
@@ -58,6 +104,8 @@ window.addEventListener("pagehide", () => {
 window.addEventListener("message", async (event) => {
   if (event.source !== parent || event.data?.type !== "atlas-draw") return;
   const { source, datasets } = event.data;
+  const selectRows = (panel, spec, onSelect) => makeRowSelection(datasets, panel, spec, onSelect);
+  window.selectRows = selectRows;
   // The source executes in this opaque-origin, network-restricted frame only.
   const script = document.createElement("script");
   script.textContent =
@@ -69,7 +117,7 @@ window.addEventListener("message", async (event) => {
       throw new Error(
         "The view must define render(root, datasets, {d3, Plot}).",
       );
-    dispose = await window.__atlasRender(root, datasets, { d3, Plot, bindRow, showRow });
+    dispose = await window.__atlasRender(root, datasets, { d3, Plot, bindRow, showRow, selectRows });
     if (dispose instanceof Node && !root.contains(dispose))
       root.append(dispose);
     const start = performance.now();

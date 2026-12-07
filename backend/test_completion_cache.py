@@ -134,6 +134,18 @@ class CompletionCacheTests(unittest.TestCase):
         self.assertNotIn("source", fresh)
         self.assertEqual(fresh["unpublished_view"], VIEW)
 
+    def test_retry_revalidates_saved_chart_before_spending(self):
+        failed = self.run_question()
+        failed.update(status="failed", source="", unpublished_view=VIEW)
+        fresh = {"run_id": "replay", "question": failed["question"], "events": []}
+        self.api.reset_mock()
+        self.preview.reset_mock()
+        agents.run_job(fresh, None, self.db, "fixture", lambda row: None, retry_view=failed)
+        self.api.assert_not_called()
+        self.preview.assert_called_once()
+        self.assertEqual(fresh["source"], VIEW["source"])
+        self.assertEqual(fresh["usage"]["api_calls"], 0)
+
     def test_key_identity_and_concurrent_publication(self):
         fields = dict(
             folder=self.folder, provider="api", base_url="https://one.invalid/v1",
