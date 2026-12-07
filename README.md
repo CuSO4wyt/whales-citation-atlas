@@ -6,13 +6,14 @@ Ask a question about Nanjing University's HCI papers, inspect the SQL and rows b
 
 ## Run the workspace
 
-Install Python 3.11+, Node 22.12+ with npm, and Google Chrome or Chromium. From a fresh clone:
+Install Python 3.11+, Node 22.12+ with npm, and Google Chrome or Chromium. For live questions, create a DeepSeek API key and enter it when prompted by the first command. If you already export `DEEPSEEK_API_KEY`, or only want to browse saved examples, start with the second command. [Get a DeepSeek API key](https://platform.deepseek.com/api_keys)
 
 ```sh
+make configure-deepseek
 make start
 ```
 
-Open **http://127.0.0.1:8765**. Use **Saved examples** to inspect published runs on your own machine without making model calls. To ask a new question, configure an authenticated model CLI as described in [Backend setup](BACKEND.md). The website, database, rendering libraries and evidence files run locally. A new question sends the task, table definitions and small result previews to the configured model.
+Open **http://127.0.0.1:8765**. Ask a question to use DeepSeek, or select **Saved examples** to inspect a recorded run offline. The backend calls the model directly and runs queries and charts on your machine. You can also use another Chat Completions API or an existing Codex or Claude Code login. [Provider settings](BACKEND.md#model-provider)
 
 ## What happens to a question
 
@@ -33,7 +34,7 @@ The snapshot covers all 58 works matching the institutional and primary-subfield
 | --- | --- |
 | [OpenAlex](https://openalex.org/) | Frozen CC0 bibliographic records and citation edges. |
 | Python / SQLite | Local HTTP API, persistent run files, restricted SQL worker. |
-| [Claude Code](https://code.claude.com/docs/en/overview) or [Codex CLI](https://github.com/openai/codex) | Independent coordinator, analyst and view-author calls. |
+| [DeepSeek API](https://api-docs.deepseek.com/) or another compatible Chat Completions endpoint | Separate model calls for coordination, analysis and chart generation. |
 | [D3](https://d3js.org/) 7.9 / [Observable Plot](https://observablehq.com/plot/) 0.6.17 | Locally bundled visual encodings, layouts and interaction primitives selected by the model. |
 | [React](https://react.dev/) / [Vite](https://vite.dev/) / [Playwright](https://playwright.dev/) | Workspace, production build and preview of generated code in Chromium. |
 
@@ -51,4 +52,4 @@ See [backend details](BACKEND.md) and the [frontend README](web/README.md) for m
 | Select points on a Lorenz curve generated for a fresh question. The least-cited half of the papers received 6.6% of the snapshot citations. All 59 curve coordinates matched a separate CSV calculation. | [Question and independent check](examples/generalization.md) · [Selected point](evidence/lorenz-selection.png) |
 | Inspect a failed request. One earlier model response omitted a valid data action. The subsequent release added a diagnostic retry. | [Original run and expected result](examples/reviewer-check.md) |
 
-Tested locally with Node 22.19, Chromium 158, Claude Code 2.1.123 and Codex CLI 0.171.0-alpha.13.2. A new model call can produce a different query or design. Rendering in a browser verifies that the code draws. Numerical and interaction checks for the recorded examples are listed above.
+These recorded runs used the CLI providers with Node 22.19 and Chromium 158. The direct API path has a local Chat Completions protocol test. A new model call can produce a different query or design. Rendering in a browser verifies that the code draws. Numerical and interaction checks for the recorded examples are listed above.

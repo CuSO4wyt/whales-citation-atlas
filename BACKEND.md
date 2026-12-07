@@ -1,13 +1,22 @@
 # Running the analysis service
 
-Use Python 3.11 or later, Node 20.19+ or 22.12+, a local Chrome/Chromium installation, and a configured Codex or Claude Code CLI. Run `codex login` if needed. Set `ATLAS_PROVIDER=claude` to use Claude Code and its configured model instead. New questions make paid or subscription-backed model calls through the selected CLI. Published example results work without a model login. The server listens only on localhost.
+Use Python 3.11+, Node 20.19+ or 22.12+, and Chrome or Chromium. The backend uses the Python standard library. Install the pinned web dependencies and start the local server with:
 
 ```sh
-(cd web && npm ci && npm run build)
-python3 -m backend.server
+make start
 ```
 
-Open http://127.0.0.1:8765. Use `--port` and `--state` to choose another port or a separate run directory. Set `ATLAS_CHROME` to the Chromium executable if installed outside a standard path. `ATLAS_MODEL` overrides the default model, `gpt-6.2-sol`, for all Codex roles. For Claude Code the same variable overrides its local model setting. Use a model provided by the signed-in account. Atlas uses the CLI on the server’s PATH. On macOS it can also use the Codex executable bundled with ChatGPT. Analyst and coordinator calls default to 180 seconds, view generation to 420 seconds, and the entire request to 1,200 seconds. Override these with `ATLAS_MODEL_TIMEOUT`, `ATLAS_VIEW_TIMEOUT` and `ATLAS_RUN_TIMEOUT` respectively. Both CLIs are requested to use low reasoning effort. The current CLI must support `codex exec --ephemeral --ignore-user-config`. Dependencies for the web renderer and browser verifier are locked in `web/package-lock.json`. Python uses only its standard library.
+Open **http://127.0.0.1:8765**. Saved examples work offline. A new question or follow-up uses the selected model service and may incur provider charges.
+
+## Model provider
+
+**DeepSeek** is the default. Run `make configure-deepseek` and enter your key at the hidden terminal prompt. Atlas stores it locally in `~/.config/citation-atlas/deepseek-api-key`. The next request picks up the saved key, even if the server is already running. You can instead set `DEEPSEEK_API_KEY` in the server environment. The default model is `deepseek-flash`. To use another available DeepSeek model, set `ATLAS_MODEL` before starting the server. [DeepSeek API documentation](https://api-docs.deepseek.com/)
+
+**Other Chat Completions APIs.** Set `ATLAS_PROVIDER=api`, `ATLAS_BASE_URL` to your provider's API base (include `/v1` if required), and `ATLAS_MODEL` to its model ID. Atlas appends `/chat/completions` to the base. If the service requires authentication, set `ATLAS_API_KEY` for that endpoint. Export the variables in the shell that starts the server.
+
+**CLI providers.** The recorded runs used Codex CLI and Claude Code. To use your existing login, run `ATLAS_PROVIDER=codex make start` or `ATLAS_PROVIDER=claude make start`. Codex defaults to `gpt-6.2-sol` and Claude Code uses its configured model. Both accept `ATLAS_MODEL` as an override. Atlas locates the CLI on PATH and can also find the Codex executable bundled with ChatGPT on macOS. The Codex CLI must support `exec --ephemeral --ignore-user-config`.
+
+Use `python3 -m backend.server --help` for local port and state directory options. Set `ATLAS_CHROME` if Chromium is installed outside a standard path. Analyst and coordinator calls default to 180 seconds, view generation to 420 seconds and the whole request to 1,200 seconds. Override them with `ATLAS_MODEL_TIMEOUT`, `ATLAS_VIEW_TIMEOUT` and `ATLAS_RUN_TIMEOUT`.
 
 ## From a question to an inspected result
 
@@ -16,9 +25,9 @@ Open http://127.0.0.1:8765. Use `--port` and `--state` to choose another port or
 3. The view agent receives column types as JSON values, result sizes, a row preview, the previous source where applicable, and relevant API names drawn from the installed D3 and Plot packages. It writes a JavaScript render function. The host renders it in Chromium in the same isolated frame as the website and reports runtime errors to the agent for correction.
 4. A successful preview publishes a new version. The run record stores the request, parent, role calls, tool outcomes, generated code, SQL, rows and data origin. A failed follow-up is visible in history and the prior successful version remains available. Restarting marks interrupted jobs as failed.
 
-The host never selects a chart by matching a question to a preset. The model receives a general rendering contract, installed library descriptions and the current result. The system uses a small host-owned coordinator, a separate Codex call for each role and an explicit tool contract. It uses SQLite for a portable frozen snapshot. SQLite is a local worker process with restricted SQL and memory/time/output limits. Publication checks for runtime errors and visible content. Whether a particular encoding answers the question is evaluated separately on the demo cases.
+The host never selects a chart by matching a question to a preset. The model receives a general rendering contract, installed library descriptions and the current result. The system uses a small host-owned coordinator, a separate model call for each role and an explicit tool contract. It uses SQLite for a portable frozen snapshot. SQLite is a local worker process with restricted SQL and memory/time/output limits. Publication checks for runtime errors and visible content. Whether a particular encoding answers the question is evaluated separately on the demo cases.
 
-Only a loopback deployment is supported. Requests are processed once per conversation, caller-chosen request ID and server state directory. Run at most one server process per state directory. User questions, sampled bibliographic metadata and prior view artifacts go to the chosen model service. Credentials stay with the CLI. Generated JavaScript receives data and libraries inside an opaque-origin frame. View scope, saved SQL and event logs are visible in the workspace.
+Only a loopback deployment is supported. Requests are processed once per conversation, caller-chosen request ID and server state directory. Run at most one server process per state directory. User questions, sampled bibliographic metadata and prior view artifacts go to the chosen model service. The backend supplies API credentials to the configured service. CLI authentication is managed by the selected CLI. Generated JavaScript receives data and libraries inside an opaque-origin frame. View scope, saved SQL and event logs are visible in the workspace.
 
 ## API
 
@@ -32,7 +41,7 @@ Only a loopback deployment is supported. Requests are processed once per convers
 The service loads saved examples from `examples/runs/` and private local history from `.atlas/runs/`. It builds its query database from the two shipped CSVs. A rendering-only follow-up retains the same `data_run_id` and the exact rows from the earlier run.
 
 ```sh
-python3 -m unittest backend.test_harness
+make verify
 ```
 
 These checks compare seed counts and citation direction with the original snapshot, verify the SQL execution boundary, and verify recovery of interrupted sessions. A loopback HTTP regression also submits a failing follow-up with an unavailable provider, repeats the same request ID and confirms the previous SQL, data and chart remain retrievable after restart. The tests do not call the model.

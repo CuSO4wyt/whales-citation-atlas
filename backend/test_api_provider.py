@@ -1,0 +1,126 @@
+"""Exercise the model adapter with an HTTP peer; the test never needs a paid API key."""
+
+import io
+import json
+import os
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from unittest.mock import patch
+
+from . import agents
+
+
+def completion(content, reason="stop"):
+    return {
+        "model": "served-model",
+        "choices": [{"message": {"role": "assistant", "content": content}, "finish_reason": reason}],
+    }
+
+
+class Peer(BaseHTTPRequestHandler):
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.server.calls.append((self.path, self.headers.get("Authorization"), body))
+        status, payload = self.server.reply
+        encoded = json.dumps(payload).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(encoded)))
+        self.end_headers()
+        self.wfile.write(encoded)
+
+    def log_message(self, format, *args):
+        pass
+
+
+class ApiProviderTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.peer = ThreadingHTTPServer(("127.0.0.1", 0), Peer)
+        cls.thread = threading.Thread(target=cls.peer.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.peer.shutdown()
+        cls.thread.join()
+        cls.peer.server_close()
+
+    def setUp(self):
+        self.peer.calls = []
+        self.peer.reply = (200, completion('{"data":"query"}'))
+        self.settings = {
+            "ATLAS_PROVIDER": "api",
+            "ATLAS_BASE_URL": f"http://127.0.0.1:{self.peer.server_port}/v1/",
+            "ATLAS_MODEL": "requested-model",
+            "ATLAS_API_KEY": "example-custom-token",
+            "DEEPSEEK_API_KEY": "example-deepseek-token",
+            "NO_PROXY": "127.0.0.1",
+        }
+        self.enterContext(patch.dict(os.environ, self.settings))
+
+    def ask(self, role="Coordinator"):
+        return agents.ask(role, "Reply with one JSON object.", {"question": "哪些论文？"}, 2)
+
+    def test_deepseek_is_default(self):
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(agents.provider(), "deepseek")
+            self.assertEqual(agents.model_label(), "deepseek-flash")
+
+    def test_deepseek_sends_json_request_to_official_endpoint(self):
+        response = io.BytesIO(json.dumps(completion('{"data":"query"}')).encode())
+        with (
+            patch.dict(os.environ, {"ATLAS_PROVIDER": "deepseek", "ATLAS_MODEL": ""}),
+            patch("backend.model_api.urlopen", return_value=response) as send,
+        ):
+            self.assertEqual(self.ask(), ({"data": "query"}, "served-model"))
+        request = send.call_args.args[0]
+        self.assertEqual(request.full_url, "https://api.deepseek.com/chat/completions")
+        self.assertEqual(request.get_header("Authorization"), "Bearer example-deepseek-token")
+        self.assertEqual(send.call_args.kwargs["timeout"], 2)
+        payload = json.loads(request.data)
+        self.assertEqual(payload["model"], "deepseek-flash")
+        self.assertEqual(payload["response_format"], {"type": "json_object"})
+
+    def test_each_role_sends_messages_and_records_the_served_model(self):
+        for role in ("Coordinator", "Analyst", "View agent"):
+            with self.subTest(role=role):
+                self.assertEqual(self.ask(role), ({"data": "query"}, "served-model"))
+                path, auth, request = self.peer.calls[-1]
+                self.assertEqual(path, "/v1/chat/completions")
+                self.assertEqual(auth, "Bearer example-custom-token")
+                self.assertEqual(request["model"], "requested-model")
+                system, user = request["messages"]
+                self.assertEqual(system["role"], "system")
+                self.assertIn(role, system["content"])
+                self.assertEqual(user["role"], "user")
+                self.assertEqual(json.loads(user["content"]), {"question": "哪些论文？"})
+
+    def test_provider_credentials_stay_with_the_selected_provider(self):
+        del os.environ["ATLAS_API_KEY"]
+        self.assertEqual(self.ask(), ({"data": "query"}, "served-model"))
+        self.assertIsNone(self.peer.calls[-1][1])
+
+    def test_api_error_does_not_echo_a_rejected_key(self):
+        self.peer.reply = 401, {"error": {"message": "Invalid API key: example-custom-token"}}
+        with self.assertRaises(RuntimeError) as failure:
+            self.ask()
+        self.assertNotIn("example-custom-token", str(failure.exception))
+        self.assertTrue(str(failure.exception).strip())
+
+    def test_incomplete_message_is_rejected_before_use(self):
+        for envelope in (
+            completion('{"data":"query"}', "length"),
+            completion("   "),
+            completion("[]"),
+            {"choices": []},
+        ):
+            with self.subTest(envelope=envelope):
+                self.peer.reply = 200, envelope
+                with self.assertRaises((ValueError, RuntimeError)):
+                    self.ask()
+
+
+if __name__ == "__main__":
+    unittest.main()
