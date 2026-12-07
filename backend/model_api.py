@@ -42,7 +42,10 @@ def deepseek_key():
     return key
 
 
-def chat_completion(provider, model, system, payload, timeout):
+def chat_completion(provider, model, system, payload, timeout, *, role=None, usage_hook=None):
+    # An unchanged catalog should precede the variable question in the provider's prefix cache.
+    if "catalog" in payload:
+        payload = {"catalog": payload["catalog"], **payload}
     body = {
         "model": model,
         "messages": [
@@ -56,7 +59,7 @@ def chat_completion(provider, model, system, payload, timeout):
         key = deepseek_key()
         body.update(
             response_format={"type": "json_object"},
-            reasoning_effort="low",
+            reasoning_effort="none" if role == "View agent" else "low",
             max_tokens=8192,
         )
     else:
@@ -87,6 +90,20 @@ def chat_completion(provider, model, system, payload, timeout):
         raise RuntimeError(f"Model API returned HTTP {exc.code}. {detail}") from None
     except (URLError, TimeoutError, HTTPException):
         raise RuntimeError("Could not reach the model API within the request. Check the endpoint and connection.") from None
+    if usage_hook is not None and isinstance(reply, dict) and isinstance(reply.get("usage"), dict):
+        usage = reply["usage"]
+        counts = {key: usage[key] for key in (
+            "prompt_tokens", "completion_tokens", "total_tokens",
+            "prompt_cache_hit_tokens", "prompt_cache_miss_tokens",
+        ) if isinstance(usage.get(key), int)}
+        for detail, field, output in (
+            ("completion_tokens_details", "reasoning_tokens", "reasoning_tokens"),
+            ("prompt_tokens_details", "cached_tokens", "prompt_cache_hit_tokens"),
+        ):
+            details = usage.get(detail)
+            if isinstance(details, dict) and isinstance(details.get(field), int):
+                counts.setdefault(output, details[field])
+        usage_hook(counts)
     try:
         choice = reply["choices"][0]
         if choice.get("finish_reason") == "length":

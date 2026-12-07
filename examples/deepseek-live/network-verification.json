@@ -1,0 +1,43 @@
+{
+  "force": {
+    "nodes": 22,
+    "edges": 45,
+    "select": "W2525860450",
+    "title": "Device-free gesture tracking using acoustic signals",
+    "incident": 13,
+    "listed_citers": 13
+  },
+  "bundle": {
+    "nodes": 22,
+    "edges": 45,
+    "select": "W2794588549",
+    "title": "QGesture: Quantifying Gesture Distance and Direction with WiFi Signals",
+    "incident": 4,
+    "cross_topic": 2,
+    "highlighted_cross_topic_pairs": [
+      [
+        "W2794588549",
+        "W2010882865"
+      ],
+      [
+        "W2794588549",
+        "W2394945029"
+      ]
+    ],
+    "checked_hierarchy_routes": 45,
+    "sample_paths": {
+      "same_topic": [
+        "W2794588549",
+        "Hand Gesture Recognition Systems",
+        "W2952586546"
+      ],
+      "cross_topic": [
+        "W2794588549",
+        "Hand Gesture Recognition Systems",
+        "All papers",
+        "User Authentication and Security Systems",
+        "W2010882865"
+      ]
+    }
+  }
+}

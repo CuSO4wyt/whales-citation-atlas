@@ -40,7 +40,13 @@ The snapshot covers all 58 works matching the institutional and primary-subfield
 
 See [backend details](BACKEND.md) and the [frontend README](web/README.md) for model settings, local execution, prerequisites and smoke checks. `make verify` checks snapshot integrity, direction, and backend behavior. The reviewed snapshot ships in the repository. The OpenAlex API is needed only when collecting new data.
 
-## Recorded evaluations
+## Live DeepSeek evaluation
+
+DeepSeek completed three of four full runs. It counted the 58 seed papers by year, answered a follow-up with fresh SQL for median citations, and answered a Chinese question about the topics covered by cited references. Selecting 2022 showed 14 papers and a median of 3.5 citations, which matched an independent calculation from the CSV. The fourth run returned the requested network tables, but three attempts to generate its chart reached the output limit. Two subsequent View calls and the local edits to their outputs are documented separately. [Live run records, browser checks and token usage](examples/deepseek-live/README.md)
+
+After starting the workspace, open **Saved examples** to reopen the annual chart, its median follow-up, the Chinese topic analysis or either reviewed network layout. In the force view, select *Device-free gesture tracking using acoustic signals* to see its 13 citing papers. In the hierarchical bundle, select *QGesture* to highlight its two cross-topic citations. The **Data**, **Query** and **Source** tabs expose the rows, SQL and rendering code behind each saved result. Reopening a saved example uses no model calls. [Open the reviewed force view locally](http://127.0.0.1:8765/?thread=ds-checked-network&run=ds-reviewed-force) · [Open the reviewed bundle locally](http://127.0.0.1:8765/?thread=ds-checked-network&run=ds-reviewed-bundle)
+
+## Earlier CLI evaluations
 
 | What a reviewer can try | Evidence |
 | --- | --- |
@@ -52,4 +58,4 @@ See [backend details](BACKEND.md) and the [frontend README](web/README.md) for m
 | Select points on a Lorenz curve generated for a fresh question. The least-cited half of the papers received 6.6% of the snapshot citations. All 59 curve coordinates matched a separate CSV calculation. | [Question and independent check](examples/generalization.md) · [Selected point](evidence/lorenz-selection.png) |
 | Inspect a failed request. One earlier model response omitted a valid data action. The subsequent release added a diagnostic retry. | [Original run and expected result](examples/reviewer-check.md) |
 
-These recorded runs used the CLI providers with Node 22.19 and Chromium 158. The direct API path has a local Chat Completions protocol test. A new model call can produce a different query or design. Rendering in a browser verifies that the code draws. Numerical and interaction checks for the recorded examples are listed above.
+The earlier runs in this table used CLI providers with Node 22.19 and Chromium 158. New model calls can produce different queries or views.

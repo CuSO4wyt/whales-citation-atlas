@@ -83,6 +83,28 @@ class ApiProviderTests(unittest.TestCase):
         self.assertEqual(payload["model"], "deepseek-flash")
         self.assertEqual(payload["response_format"], {"type": "json_object"})
 
+    def test_view_limits_and_usage_on_truncation(self):
+        reply = completion("partial chart", "length")
+        reply["usage"] = {
+            "prompt_tokens": 125, "completion_tokens": 80,
+            "prompt_cache_hit_tokens": 100, "prompt_cache_miss_tokens": 25,
+            "completion_tokens_details": {"reasoning_tokens": 0},
+        }
+        usage = []
+        with (
+            patch.dict(os.environ, {"ATLAS_PROVIDER": "deepseek"}),
+            patch("backend.model_api.urlopen", return_value=io.BytesIO(json.dumps(reply).encode())) as send,
+            self.assertRaisesRegex(ValueError, "output limit"),
+        ):
+            agents.ask("View agent", "Return JSON.", {"question": "test", "catalog": {}}, 2,
+                       usage_hook=usage.append)
+        transmitted = json.loads(send.call_args.args[0].data)
+        self.assertEqual(transmitted["reasoning_effort"], "none")
+        self.assertEqual(list(json.loads(transmitted["messages"][1]["content"])), ["catalog", "question"])
+        self.assertEqual(usage[0]["prompt_cache_hit_tokens"], 100)
+        self.assertEqual(usage[0]["prompt_cache_miss_tokens"], 25)
+        self.assertEqual(usage[0]["completion_tokens"], 80)
+
     def test_each_role_sends_messages_and_records_the_served_model(self):
         for role in ("Coordinator", "Analyst", "View agent"):
             with self.subTest(role=role):

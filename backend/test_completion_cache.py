@@ -1,0 +1,135 @@
+"""Exact-repeat caching and host validation without calling a model service."""
+
+import json
+import os
+import tempfile
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from unittest.mock import patch
+
+from . import agents, completion_cache, data
+
+
+PLAN = {"data": "query", "analysis_task": "Count papers", "view_task": "Show count", "docs_query": "bar"}
+QUERY = {"queries": {"counts": "SELECT count(*) AS n FROM works WHERE is_seed=1"}, "scope": "Seed papers"}
+VIEW = {"title": "Count", "summary": "Seed papers", "source": "function render(root, d) {root.textContent = d.counts[0].n}"}
+
+
+class CompletionCacheTests(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.db = data.prepare(self.folder)
+        self.enterContext(patch.dict(os.environ, {
+            "ATLAS_PROVIDER": "api", "ATLAS_BASE_URL": "https://one.invalid/v1/",
+            "ATLAS_MODEL": "requested", "ATLAS_API_KEY": "test-secret",
+        }))
+        self.replies = {"Coordinator": PLAN, "Analyst": QUERY, "View agent": VIEW}
+
+        def reply(provider, model, instructions, payload, timeout, *, role, usage_hook):
+            usage_hook({"total_tokens": 30})
+            response = self.replies[role]
+            if isinstance(response, list):
+                response = response.pop(0)
+            text = response if isinstance(response, str) else json.dumps(response)
+            return text, "served-model"
+
+        self.api = self.enterContext(patch.object(agents.model_api, "chat_completion", side_effect=reply))
+        self.preview = self.enterContext(patch.object(agents, "preview_view", return_value="Rendered"))
+
+    def run_question(self, old=None, question="How many papers?"):
+        record = {"run_id": "new-id", "question": question, "events": [], "dataset_version": "snapshot"}
+        agents.run_job(record, old, self.db, "fixture", lambda row: None)
+        return record
+
+    def entries(self):
+        return [json.loads(path.read_text()) for path in (self.folder / "model-cache").glob("*.json")]
+
+    def test_repeat_uses_disk_hits_and_rechecks_sql_and_preview(self):
+        with patch.object(data, "execute", wraps=data.execute) as execute:
+            first = self.run_question()
+            second = self.run_question()
+        self.assertEqual(first["usage"]["api_calls"], 3)
+        self.assertEqual(sum(c["total_tokens"] for c in first["usage"]["calls"]), 90)
+        self.assertEqual(second["usage"], {"api_calls": 0, "local_cache_hits": 3, "calls": []})
+        self.assertEqual(first["datasets"], second["datasets"])
+        self.assertEqual(second["datasets"]["counts"], [{"n": 58}])
+        self.assertEqual(first["models"], second["models"])
+        self.assertEqual(sum(e["tool"] == "model_cache" for e in second["events"]), 3)
+        self.assertEqual(self.api.call_count, 3)
+        self.assertEqual(execute.call_count, 2)
+        self.assertEqual(self.preview.call_count, 2)
+        self.assertNotIn("test-secret", json.dumps(self.entries()))
+
+    def test_failures_only_store_the_subsequent_accepted_responses(self):
+        self.replies["Coordinator"] = ["bad JSON", PLAN]
+        self.replies["Analyst"] = [{"queries": {"x": "SELECT missing_column FROM works"}}, QUERY]
+        self.replies["View agent"] = [{**VIEW, "source": "function render() { throw Error('invalid') }"}, VIEW]
+        self.preview.side_effect = [ValueError("Preview failed"), "Rendered"]
+        result = self.run_question()
+        self.assertEqual(result["usage"]["api_calls"], 6)
+        self.assertEqual([c["total_tokens"] for c in result["usage"]["calls"]], [30] * 6)
+        self.assertCountEqual([e["response"] for e in self.entries()], [PLAN, QUERY, VIEW])
+        self.preview.side_effect = None
+        repeated = self.run_question()
+        self.assertEqual(repeated["usage"], {"api_calls": 0, "local_cache_hits": 3, "calls": []})
+        self.assertEqual(repeated["source"], VIEW["source"])
+        self.assertEqual(self.api.call_count, 6)
+        self.assertEqual(self.preview.call_count, 3)
+
+    def test_followup_keys_include_hidden_previous_rows(self):
+        old = self.run_question()
+        self.replies["Coordinator"] = {**PLAN, "data": "reuse"}
+        old["datasets"]["counts"] = [{"n": i} for i in range(10)]
+        first = self.run_question(old, "Show the same rows")
+        self.assertEqual(first["usage"]["api_calls"], 2)
+        repeated = self.run_question({**old, "run_id": "same-history"}, "Show the same rows")
+        self.assertEqual(repeated["usage"]["local_cache_hits"], 2)
+        old["datasets"]["counts"][5]["n"] = 99
+        changed = self.run_question(old, "Show the same rows")
+        self.assertEqual(changed["usage"]["local_cache_hits"], 0)
+        self.assertEqual(changed["usage"]["api_calls"], 2)
+
+    def test_view_misses_when_sql_changes_a_row_outside_the_preview(self):
+        result = {"columns": ["n"], "rows": [{"n": i} for i in range(10)]}
+        with patch.object(data, "execute", return_value=result):
+            self.run_question()
+            result["rows"][5]["n"] = 99
+            changed = self.run_question()
+        self.assertEqual(changed["usage"]["local_cache_hits"], 2)
+        self.assertEqual([c["role"] for c in changed["usage"]["calls"]], ["View agent"])
+
+    def test_cached_view_that_fails_revalidation_is_evicted(self):
+        self.run_question()
+        repaired = {**VIEW, "source": "function render(root, d) {root.textContent = 'Papers: ' + d.counts[0].n}"}
+        self.replies["View agent"] = repaired
+        self.preview.side_effect = [ValueError("Preview failed"), "Rendered"]
+        result = self.run_question()
+        self.assertEqual(result["source"], repaired["source"])
+        self.assertEqual(result["usage"]["api_calls"], 1)
+        self.assertCountEqual([e["response"] for e in self.entries()], [PLAN, QUERY, repaired])
+        # A later failure invalidates both the original request and its repaired response.
+        self.preview.side_effect = ValueError("Preview unavailable")
+        with self.assertRaisesRegex(ValueError, "Preview unavailable"):
+            self.run_question()
+        self.assertCountEqual([e["response"] for e in self.entries()], [PLAN, QUERY])
+
+    def test_key_identity_and_concurrent_publication(self):
+        fields = dict(
+            folder=self.folder, provider="api", base_url="https://one.invalid/v1",
+            model="model", role="Analyst", instructions="Use SQL", payload={"x": [2, 1], "y": 2}, context={},
+        )
+        path = completion_cache.entry_path(**fields)
+        self.assertEqual(path, completion_cache.entry_path(**{**fields, "payload": {"y": 2, "x": [2, 1]}}))
+        for field, changed in (
+            ("provider", "deepseek"), ("base_url", "https://two.invalid/v1"), ("model", "other"),
+            ("role", "Coordinator"), ("instructions", "Other policy"), ("payload", {"x": [1, 2], "y": 2}),
+        ):
+            with self.subTest(field=field):
+                self.assertNotEqual(path, completion_cache.entry_path(**{**fields, field: changed}))
+        with patch.object(completion_cache, "GENERATION_POLICY_VERSION", "next"):
+            self.assertNotEqual(path, completion_cache.entry_path(**fields))
+        with ThreadPoolExecutor(max_workers=4) as writers:
+            list(writers.map(lambda n: completion_cache.store(path, {"n": n}, str(n)), range(8)))
+        entry = completion_cache.read(path)
+        self.assertEqual(str(entry["response"]["n"]), entry["model"])

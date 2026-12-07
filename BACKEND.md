@@ -18,6 +18,12 @@ Open **http://127.0.0.1:8765**. Saved examples work offline. A new question or f
 
 Use `python3 -m backend.server --help` for local port and state directory options. Set `ATLAS_CHROME` if Chromium is installed outside a standard path. Analyst and coordinator calls default to 180 seconds, view generation to 420 seconds and the whole request to 1,200 seconds. Override them with `ATLAS_MODEL_TIMEOUT`, `ATLAS_VIEW_TIMEOUT` and `ATLAS_RUN_TIMEOUT`.
 
+## Model usage and caching
+
+DeepSeek and compatible API responses are cached in the local state directory after Atlas validates the plan, executes the SQL or previews the chart. Repeating an identical request with the same provider, model, context and data can reuse all three roles. A cache hit still runs the SQL or checks the rendered chart. An accepted repair also serves the original request. Opening a saved example makes no model requests.
+
+Run activity marks a local hit as `model_cache`. The run JSON records attempted API calls and any usage the provider returns, including DeepSeek’s input-cache hits and misses. The stable catalog precedes the question so the provider can reuse matching prompt prefixes. DeepSeek chart generation uses non-thinking mode to reserve the output budget for the render function. [DeepSeek context caching](https://api-docs.deepseek.com/guides/kv_cache/)
+
 ## From a question to an inspected result
 
 1. The coordinator sees the question, the table catalog and the last successful run in the conversation. It delegates an analysis task and a view task. It can reuse existing data when the follow-up changes only the presentation. A malformed delegation is returned to the coordinator once with the validation error. Invalid model JSON in analysis or visualization uses that role’s existing repair budget.
