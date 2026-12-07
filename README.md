@@ -19,8 +19,8 @@ Open **http://127.0.0.1:8765**. Ask a question to use DeepSeek, or select **Save
 
 1. The coordinator reads the question, database catalog and previous successful result. It decides whether the follow-up needs new rows.
 2. The analyst writes SQL. A separate, read-only SQLite worker enforces query and output limits. The result keeps its named data tables and executed queries.
-3. The view agent searches the installed libraries, chooses how to encode the data and writes an interactive render function. An isolated browser preview returns errors for repair. A successful preview publishes a new version.
-4. The workspace exposes Chart, Data, Query and Source for that version. Run activity shows who called each tool. A later question can reuse a result or calculate a new one.
+3. The view agent searches the installed libraries, chooses how to encode the data and writes an interactive render function. Before publication, a browser opens the chart, tries one interaction and compares the displayed values with the query results. A mismatch goes back to the view agent for repair.
+4. The workspace exposes Chart, Data, Query and Source for that version. Run activity shows who called each tool. A later question can reuse a result or calculate a new one. If drawing fails after the query succeeds, open the failed run to inspect its Data or Query. **Retry chart** redraws those rows with at most one new model call.
 
 ![How a question becomes a verifiable view](design/architecture.png)
 

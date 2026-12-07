@@ -71,6 +71,7 @@ header {
 }
 .header-actions button,
 .pages button,
+.retry-chart,
 .saved-info button,
 .mobile-history,
 .gallery button {
@@ -87,6 +88,7 @@ header {
   padding: 7px 11px;
 }
 .header-actions button:hover,
+.retry-chart:hover:enabled,
 .pages button:hover {
   background: #eef4f0;
 }
@@ -424,12 +426,14 @@ pre {
   gap: 9px;
   margin: 6px 0;
 }
-.pages button {
+.pages button,
+.retry-chart {
   border: 1px solid var(--line);
   border-radius: 4px;
   padding: 3px 8px;
 }
-.pages button:disabled {
+.pages button:disabled,
+.retry-chart:disabled {
   opacity: 0.45;
 }
 .gallery {

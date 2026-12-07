@@ -13,7 +13,7 @@ from . import agents, completion_cache, data
 
 PLAN = {"data": "query", "analysis_task": "Count papers", "view_task": "Show count", "docs_query": "bar"}
 QUERY = {"queries": {"counts": "SELECT count(*) AS n FROM works WHERE is_seed=1"}, "scope": "Seed papers"}
-VIEW = {"title": "Count", "summary": "Seed papers", "source": "function render(root, d) {root.textContent = d.counts[0].n}"}
+VIEW = {"interaction_check": {"action":"click","table":"counts","column":"n"}, "title": "Count", "summary": "Seed papers", "source": "function render(root, d) {root.innerHTML='<button data-atlas-probe>Total</button><output data-atlas-readout></output>'; root.firstChild.onclick=()=>root.lastChild.textContent=d.counts[0].n}"}
 
 
 class CompletionCacheTests(unittest.TestCase):
@@ -113,6 +113,26 @@ class CompletionCacheTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Preview unavailable"):
             self.run_question()
         self.assertCountEqual([e["response"] for e in self.entries()], [PLAN, QUERY])
+
+    def test_retry_chart_reuses_failed_rows_and_calls_only_the_view(self):
+        failed = self.run_question()
+        failed.update(status="failed", source="", error="View response was truncated.")
+        fresh = {"run_id": "retry", "question": failed["question"], "events": [], "dataset_version": "snapshot"}
+        self.api.reset_mock()
+        # An unrelated cached test view would hide how many paid attempts are allowed.
+        for path in (self.folder / "model-cache").glob("*.json"):
+            if json.loads(path.read_text())["response"] == VIEW:
+                path.unlink()
+        with patch.object(data, "execute", side_effect=AssertionError("SQL ran twice")):
+            self.preview.side_effect = ValueError("Wrong visible readout")
+            with self.assertRaisesRegex(ValueError, "Wrong visible readout"):
+                agents.run_job(fresh, None, self.db, "fixture", lambda row: None, retry_view=failed)
+        self.assertEqual([c["role"] for c in fresh["usage"]["calls"]], ["View agent"])
+        self.assertEqual(fresh["datasets"], failed["datasets"])
+        self.assertEqual(fresh["data_run_id"], failed["data_run_id"])
+        self.assertEqual(self.api.call_count, 1)
+        self.assertNotIn("source", fresh)
+        self.assertEqual(fresh["unpublished_view"], VIEW)
 
     def test_key_identity_and_concurrent_publication(self):
         fields = dict(

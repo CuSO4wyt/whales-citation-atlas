@@ -212,20 +212,27 @@ const panes = {
   Query: "query",
   Source: "source",
 };
-function Result({ record }) {
-  const [pane, setPane] = useState("Chart");
+function Result({ record, onRetry, retryDisabled }) {
+  const [selectedPane, setPane] = useState("Chart");
   const [log, setLog] = useState(false);
-  useEffect(() => {
-    setPane("Chart");
-    setLog(false);
-  }, [record?.run_id]);
   if (!record) return null;
+  const available = record.status === "succeeded" ? Object.keys(panes) : [];
+  if (record.status === "failed") {
+    if (Object.keys(record.datasets || {}).length) available.push("Data");
+    if (Object.keys(record.queries || {}).length) available.push("Query");
+  }
+  const pane = available.includes(selectedPane) ? selectedPane : available[0];
   return (
     <section className="result">
       {record.status !== "succeeded" && (
         <p role="status" className={"status " + record.status}>{statusName(record.status)}</p>
       )}
       <h1>{record.title || record.question}</h1>
+      {record.status === "failed" && (
+        <p className="error" role="alert">
+          {clean(record.error || "This run did not complete.")}
+        </p>
+      )}
       {record.scope && (
         <details className="scope">
           <summary>
@@ -234,11 +241,11 @@ function Result({ record }) {
           <p>{record.scope}</p>
         </details>
       )}
-      {record.status === "succeeded" && (
+      {available.length > 0 && (
         <>
           <div className="tabbar">
             <div className="tabs" role="tablist" aria-label="Analysis result">
-              {Object.entries(panes).map(([k, ic], i) => (
+              {available.map((k, i) => (
                 <button
                   key={k}
                   role="tab"
@@ -248,24 +255,24 @@ function Result({ record }) {
                   tabIndex={pane === k ? 0 : -1}
                   onKeyDown={(e) => {
                     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-                    const list = Object.keys(panes),
-                      next =
-                        list[
-                          (i +
-                            (e.key === "ArrowRight" ? 1 : -1) +
-                            list.length) %
-                            list.length
-                        ];
+                    e.preventDefault();
+                    const step = e.key === "ArrowRight" ? 1 : -1;
+                    const next = available[(i + step + available.length) % available.length];
                     setPane(next);
                     document.getElementById("tab-" + next)?.focus();
                   }}
                   onClick={() => setPane(k)}
                 >
-                  <Icon name={ic} size={16} />
+                  <Icon name={panes[k]} size={16} />
                   {k}
                 </button>
               ))}
             </div>
+            {record.status === "failed" && available.includes("Data") && onRetry && (
+              <button className="retry-chart" disabled={retryDisabled} onClick={onRetry}>
+                Retry chart
+              </button>
+            )}
           </div>
           <div
             className="result-content"
@@ -288,11 +295,6 @@ function Result({ record }) {
           </div>
           {pane === "Chart" && record.summary && <p className="summary">{record.summary}</p>}
         </>
-      )}
-      {record.status === "failed" && (
-        <p className="error" role="alert">
-          {clean(record.error || "This run did not complete.")}
-        </p>
       )}
       {record.events?.length > 0 && (
         <div className="activity">
@@ -343,6 +345,7 @@ function App() {
   const [busy, setBusy] = useState(false);
   const request = useRef(null),
     generation = useRef(0);
+  const submittedRun = useRef(null);
   const revision = () => setRefresh((v) => v + 1);
   useEffect(() => {
     json("/examples/index.json")
@@ -374,7 +377,11 @@ function App() {
           }));
       setRuns(list);
       setBusy(list.some((r) => isRunning(r.status)));
-      if (!selected && list.length) setSelected(list[list.length - 1].run_id);
+      if (!selected && list.length) {
+        const latest = list.at(-1);
+        setSelected(latest.status === "failed" && latest.parent_run_id
+          ? latest.parent_run_id : latest.run_id);
+      }
     }
     load();
     const timer = busy ? setInterval(load, 1200) : null;
@@ -408,6 +415,14 @@ function App() {
         }
       }
       if (!alive) return;
+      if (r.run_id === submittedRun.current && !isRunning(r.status)) {
+        submittedRun.current = null;
+        if (r.status === "failed" && r.parent_run_id) {
+          setSelected(r.parent_run_id);
+          revision();
+          return;
+        }
+      }
       setRecord(r);
       setOffline(cache);
       if (cache) setError("");
@@ -425,6 +440,7 @@ function App() {
   function choose(t, id = "") {
     generation.current++;
     request.current = null;
+    submittedRun.current = null;
     setThread(t);
     setSelected(id);
     setRecord(null);
@@ -441,12 +457,11 @@ function App() {
     choose(uid());
     setTimeout(() => formRef.current?.focus(), 60);
   }
-  async function send(e) {
-    e.preventDefault();
-    if (!draft.trim() || sending || busy || offline) return;
+  async function submit(question, retryViewOf) {
+    if (!question || sending || busy || offline) return;
     const gen = generation.current;
-    if (!request.current || request.current.question !== draft.trim())
-      request.current = { question: draft.trim(), request_id: uid() };
+    if (request.current?.question !== question || request.current?.retry_view_of !== retryViewOf)
+      request.current = { question, request_id: uid(), retry_view_of: retryViewOf };
     setSending(true);
     setError("");
     try {
@@ -460,7 +475,8 @@ function App() {
       );
       if (gen !== generation.current) return;
       request.current = null;
-      setDraft("");
+      submittedRun.current = run_id;
+      if (!retryViewOf) setDraft("");
       setSelected(run_id);
       setBusy(true);
       revision();
@@ -470,15 +486,18 @@ function App() {
       setSending(false);
     }
   }
+  function inspectRun(id) {
+    submittedRun.current = null;
+    setSelected(id);
+    setError("");
+    setHistoryOpen(false);
+  }
+  const latest = runs.at(-1);
   const historyRows = runs.map((r) => (
     <button
       key={r.run_id}
       className={"history-row " + (r.run_id === selected ? "active" : "")}
-      onClick={() => {
-        setSelected(r.run_id);
-        setError("");
-        setHistoryOpen(false);
-      }}
+      onClick={() => inspectRun(r.run_id)}
     >
       <span>
         <strong title={r.question}>{r.question || r.title}</strong>
@@ -579,7 +598,20 @@ function App() {
               {historyRows.length ? historyRows : "No runs yet."}
             </div>
           )}
-          {selected ? <Result record={record} /> : (
+          {latest?.status === "failed" && latest.parent_run_id === selected && (
+            <p className="saved-info" role="status">
+              The follow-up failed.{" "}
+              <button onClick={() => inspectRun(latest.run_id)}>View failed run</button>
+            </p>
+          )}
+          {selected ? (
+            <Result
+              key={selected}
+              record={record}
+              onRetry={offline ? undefined : () => submit(record.question, record.run_id)}
+              retryDisabled={sending || busy}
+            />
+          ) : (
             <div className="collection">
               <h1>Nanjing University HCI papers</h1>
               <p>OpenAlex, 2018–2023 · {sample.seed_count} papers · {sample.context_count} shared references</p>
@@ -598,7 +630,10 @@ function App() {
               </button>
             </div>
           ) : (
-            <form className="composer" onSubmit={send}>
+            <form className="composer" onSubmit={(e) => {
+              e.preventDefault();
+              submit(draft.trim());
+            }}>
               <label className="sr-only" htmlFor="question">{record ? "Follow-up question" : "Your question"}</label>
               <textarea
                 id="question"

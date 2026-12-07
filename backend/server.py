@@ -54,7 +54,7 @@ class Store:
                 key=lambda r: r["created_at"],
             )
 
-    def submit(self, thread, question, request_id, db, preview_url):
+    def submit(self, thread, question, request_id, db, preview_url, retry_view_of=None):
         with self.lock:
             rows = self.list(thread)
             for row in rows:
@@ -72,6 +72,16 @@ class Store:
                     "Four requests are running. Try again when one finishes."
                 )
             old = next((r for r in reversed(rows) if r["status"] == "succeeded"), None)
+            retry = None
+            if retry_view_of is not None:
+                retry = self.rows.get(retry_view_of)
+                if (not retry or retry["thread_id"] != thread or retry["status"] != "failed"
+                        or not retry.get("datasets") or not retry.get("delegation") or not retry.get("data_run_id")):
+                    raise ValueError("Choose a failed chart with completed query results in this session.")
+                if question != retry["question"]:
+                    raise ValueError("A chart retry must keep the original question.")
+                # The failed follow-up may have depended on a different earlier chart.
+                old = self.rows.get(retry.get("parent_run_id"))
             rid = uuid.uuid4().hex[:16]
             row = dict(
                 run_id=rid,
@@ -94,13 +104,15 @@ class Store:
                 status="queued",
                 error=None,
             )
+            if retry:
+                row.update(retry_view_of=retry["run_id"], dataset_version=retry["dataset_version"])
             self.save(row)
 
             def process():
                 row["status"] = "running"
                 self.save(row)
                 try:
-                    agents.run_job(row, old, db, preview_url, self.save)
+                    agents.run_job(row, old, db, preview_url, self.save, retry_view=retry)
                     row["status"] = "succeeded"
                 except Exception as exc:
                     row.update(status="failed", error=str(exc)[:1100])
@@ -142,7 +154,7 @@ class Handler(SimpleHTTPRequestHandler):
             if not 0 < len(question) <= 5000 or not re.fullmatch(NAME, request_id):
                 raise ValueError("Invalid question or request identifier.")
             rid = self.server.store.submit(
-                route[1], question, request_id, self.server.db, self.server.preview_url
+                route[1], question, request_id, self.server.db, self.server.preview_url, req.get("retry_view_of")
             )
             self.result(202, {"run_id": rid})
         except BlockingIOError as exc:

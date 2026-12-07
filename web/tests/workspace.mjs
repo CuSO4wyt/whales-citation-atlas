@@ -26,6 +26,15 @@ const fixture = {
   root.append(chart,button);
 }`,
 };
+const networkRun = JSON.parse(await readFile(
+  "../examples/deepseek-live/raw/0194cd8361a24379.json", "utf8",
+));
+// Replay the recorded chart failure as a follow-up to the small chart above.
+const failed = { ...networkRun, thread_id: fixture.thread_id, parent_run_id: fixture.run_id };
+const earlyFailure = JSON.parse(await readFile("../examples/runs/54692c73f87b4557.json", "utf8"));
+const recovered = JSON.parse(await readFile("../examples/runs/ds-reviewed-force.json", "utf8"));
+let history = [];
+const submissions = [];
 const json = (res, obj) => {
   res.setHeader("Content-Type", "application/json");
   res.end(JSON.stringify(obj));
@@ -39,9 +48,24 @@ const mime = {
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, "http://localhost").pathname;
   if (path === "/examples/index.json") return json(res, []);
-  if (path === "/api/threads/ui-test/runs")
-    return json(res, { runs: [fixture] });
+  if (path === "/api/threads/ui-test/runs") {
+    if (req.method === "POST") {
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      const request = JSON.parse(body);
+      submissions.push(request);
+      const run = request.retry_view_of ? recovered : failed;
+      history.push(run);
+      return json(res, { run_id: run.run_id });
+    }
+    return json(res, { runs: history });
+  }
   if (path === "/api/runs/view1") return json(res, fixture);
+  if (path === "/api/runs/" + failed.run_id) return json(res, failed);
+  if (path === "/api/runs/" + recovered.run_id) return json(res, recovered);
+  if (path === "/api/runs/" + earlyFailure.run_id) return json(res, earlyFailure);
+  if (path === "/api/threads/" + earlyFailure.thread_id + "/runs")
+    return json(res, { runs: [earlyFailure] });
   const name = path === "/" ? "index.html" : path;
   try {
     const data = await readFile(join(docs, name));
@@ -61,6 +85,8 @@ try {
     executablePath: process.env.CHROME_BIN || undefined,
   });
   for (const width of [1280, 390]) {
+    history = [fixture];
+    submissions.length = 0;
     const page = await browser.newPage({ viewport: { width, height: 810 } });
     // The renderer reports its measured height after generating the controls.
     // Wait for that layout change before clicking, especially on mobile.
@@ -83,15 +109,64 @@ try {
     assert.match(await page.locator("pre").innerText(), /SELECT label, n/);
     await page.getByRole("tab", { name: "Source" }).click();
     assert.match(await page.locator("pre").innerText(), /Plot.barY/);
+    await page.getByRole("textbox", { name: "Follow-up question" }).fill(failed.question);
+    await page.getByRole("button", { name: "Run analysis" }).click();
+    const failureLink = page.getByRole("button", { name: "View failed run" });
+    await failureLink.waitFor();
+    await frame.getByRole("button", { name: "Show sum" }).waitFor();
+    await page.goto(base + "/?thread=ui-test");
+    await frame.getByRole("button", { name: "Show sum" }).waitFor();
+    if (width === 390) {
+      await page.getByRole("button", { name: /Session history/ }).click();
+      await page.getByRole("button", { name: /Which four non-seed references/ }).click();
+    } else {
+      await failureLink.click();
+    }
+    await page.getByRole("alert").filter({ hasText: failed.error }).waitFor();
+    assert.deepEqual(await page.getByRole("tab").allTextContents(), ["Data", "Query"]);
+    await page.getByLabel("Dataset").selectOption("network_edges");
+    await page.getByText("45 rows", { exact: true }).waitFor();
+    await page.getByRole("cell", { name: failed.datasets.network_edges[0].citing_id }).first().waitFor();
+    await page.getByRole("tab", { name: "Data" }).press("ArrowLeft");
+    await page.getByRole("combobox", { name: "Query" }).selectOption("network_edges");
+    assert.equal(await page.locator("pre").textContent(), failed.queries.network_edges);
+    await page.reload();
+    await page.getByRole("combobox", { name: "Dataset" }).waitFor();
     assert.equal(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
       true,
     );
+    const draft = page.getByRole("textbox", { name: "Follow-up question" });
+    await draft.fill("A separate question for later");
+    await page.getByRole("button", { name: "Retry chart" }).click();
+    await page.getByRole("heading", { name: recovered.title }).waitFor();
+    assert.equal(await draft.inputValue(), "A separate question for later");
+    assert.equal(submissions.length, 2);
+    const [original, retry] = submissions;
+    assert.ok(retry.request_id && retry.request_id !== original.request_id);
+    assert.deepEqual(retry, {
+      question: failed.question, request_id: retry.request_id, retry_view_of: failed.run_id,
+    });
     await page.close();
   }
   const p = await browser.newPage();
+  await p.goto(base + "/?thread=" + earlyFailure.thread_id + "&run=" + earlyFailure.run_id);
+  await p.getByRole("alert").filter({ hasText: earlyFailure.error }).waitFor();
+  assert.equal(await p.getByRole("tab").count(), 0);
+  assert.equal(await p.getByRole("button", { name: "Retry chart" }).count(), 0);
+  const failedLink = base + "/?thread=ui-test&run=" + failed.run_id;
+  const retryButton = p.getByRole("button", { name: "Retry chart" });
+  history = [fixture, failed, { ...recovered, status: "running" }];
+  await p.goto(failedLink);
+  await p.getByRole("button", { name: "Running…" }).waitFor();
+  assert.equal(await retryButton.isDisabled(), true);
+  await p.route("**/api/**", (route) => route.fulfill({ status: 503, json: {} }));
+  await p.route("**/examples/" + failed.run_id + ".json", (route) => route.fulfill({ json: failed }));
+  await p.reload();
+  await p.getByText("You are viewing a saved run.").waitFor();
+  assert.equal(await retryButton.count(), 0);
   await p.goto(base + "/preview.html");
   const result = await p.evaluate(
     (payload) =>
@@ -123,7 +198,7 @@ try {
   assert.equal(failure.ok, false);
   assert.match(failure.error, /test diagnostic/);
   console.log(
-    "Pass: isolated renderer, interaction, data/query/source tabs, desktop and mobile overflow, headless preview and failure feedback.",
+    "Pass: chart interaction, result tabs, failed-run data and SQL, chart-only retry, session history, desktop and mobile overflow, headless preview and diagnostics.",
   );
 } finally {
   await browser?.close();

@@ -1,6 +1,7 @@
 // Render in the same sandboxed browser component as the user-facing workspace.
 const { chromium } = require('../web/node_modules/playwright-core');
 const fs = require('node:fs');
+const {checkInteraction} = require('./interaction-check.cjs');
 const input = JSON.parse(fs.readFileSync(0, 'utf8'));
 async function main() {
   const url = new URL(process.argv[2]);
@@ -30,7 +31,12 @@ async function main() {
       window.postMessage(data, '*');
     }), input);
     if (!result.ok) throw Error(result.error || 'No visible output.');
-    console.log('Rendered in Chromium · ' + (result.detail || 'preview passed'));
+    if (input.interaction_check) {
+      await checkInteraction(page, input.interaction_check, input.datasets);
+      console.log('Rendered in Chromium · selected readout matched SQL rows');
+    } else {
+      console.log('Rendered in Chromium');
+    }
   } finally { await browser.close(); }
 }
 main().catch(e=>{console.error(e.message);process.exitCode=1;});

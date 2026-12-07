@@ -25,3 +25,11 @@ The four full-run event logs record 15 calls before token reporting was enabled.
 Two separately saved examples contain local edits to the generated views. In Chromium, the reviewed force view listed all 13 seeds that cited the selected reference. All 45 edge paths in the reviewed bundle followed the topic hierarchy. Selecting QGesture highlighted its two cross-topic citations among its four connections. The raw recovery files above preserve the DeepSeek output before those edits. [Reviewed force example](../runs/ds-reviewed-force.json) · [Reviewed hierarchical bundle](../runs/ds-reviewed-bundle.json)
 
 The captures show the selected papers in each reviewed view. The verification record lists the highlighted citations and example routes through the hierarchy. [Force selection](reviewed-force.png) · [Bundle selection](reviewed-bundle.png) · [Browser verification](network-verification.json)
+
+To repeat the interaction and geometry checks locally after building the web app, run `node examples/check-network-views.mjs` from the repository root. It selects all 22 nodes in each saved layout and checks the visible neighbor lists against the directed citations. It recovers the hierarchy waypoints from each of the 45 rendered SVG paths. The same check also clicks the Chinese topic chart and compares its count with the saved SQL result. These checks use local files and Chromium.
+
+## Retrying the failed chart
+
+A [subsequent API test](raw/02a52db04a0a4d05.json) submitted the original failed network through **Retry chart**. Atlas reused the same SQL and all 45 citations. The only model call was to the View agent (4,359 input tokens and 2,464 output tokens). Chrome selected the most-cited reference. The generated check targeted the entire details panel, which contained several numbers. Atlas withheld publication because the specified readout could not be verified against the expected count of 13.
+
+Newly generated views now mark one control and the exact value or list being checked. The browser checks those marks directly. In a local replay through the retry endpoint, Chromium checked the 13 individual titles against the original edge rows and the run was published. Repeating the retry used the cached view and made zero model requests. The one additional DeepSeek call above used the earlier selector-based check.

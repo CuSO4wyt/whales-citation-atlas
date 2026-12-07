@@ -161,58 +161,110 @@ def ask(role, prompt, payload, timeout, *, usage_hook=None):
         return decode(output.read_text()), model
 
 
+def _d3_entries(modules):
+    # The distributed, unminified bundles also ship when a package omits src/.
+    for bundle in sorted(modules.glob("d3-*/dist/d3-*.js")):
+        library = bundle.parent.parent.name
+        if bundle.name != library + ".js":
+            continue
+        raw = bundle.read_text()
+        exports = dict(re.findall(r"^exports\.(\w+) = ([\w$]+);", raw, re.M))
+        declarations = {
+            m[1]: m.start() for m in re.finditer(r"^(?:function|var|class) ([\w$]+)", raw, re.M)
+        }
+
+        def excerpt(local_name):
+            start = declarations.get(local_name)
+            if start is None:
+                return ""
+            lines = raw[start:start + 650].splitlines()
+            if not lines[0].endswith((";", "}")):
+                for i, line in enumerate(lines[1:], 1):
+                    if line.startswith("}"):
+                        return "\n".join(lines[:i + 1])
+                return "\n".join(lines)
+            return lines[0]
+
+        prototypes = {}
+        for prototype in re.finditer(r"([\w$]+)\.prototype = \{\n(.*?)^\};", raw, re.M | re.S):
+            methods = dict(re.findall(r"^  (\w+): ([\w$]+),?$", prototype[2], re.M))
+            methods.pop("constructor", None)
+            prototypes[prototype[1]] = methods
+
+        for name, local_name in exports.items():
+            methods = prototypes.get(local_name, {})
+            body = excerpt(local_name)
+            if methods:
+                body = "Instance methods: " + ", ".join(methods) + "\n" + body
+            if body:
+                yield library, name, "d3." + name, body, ""
+            for method, implementation in methods.items():
+                body = excerpt(implementation)
+                if body:
+                    yield library, method, f"d3.{name}(...).{method}", body, ""
+
+
+def _plot_entries(modules):
+    for path in sorted((modules / "@observablehq/plot/src").glob("*/*.d.ts")):
+        if path.parent.name not in {"marks", "transforms", "interactions"}:
+            continue
+        raw = path.read_text()
+        for declaration in re.finditer(r"^export function (\w+)\b", raw, re.M):
+            prefix = raw[:declaration.start()].rstrip()
+            if not prefix.endswith("*/"):
+                continue
+            comment = prefix[prefix.rfind("/**") + 3:-2]
+            doc = re.sub(r"^\s*\* ?", "", comment, flags=re.M).strip()
+            example = re.search(r"```(?:js)?\n(.+?)\n```", doc, re.S)
+            usage = example[1] if example else raw[declaration.start():raw.index(";", declaration.end()) + 1]
+            yield "Observable Plot", declaration[1], "Plot." + declaration[1], usage, doc
+
+
 def library_search(words):
     modules = data.ROOT / "web" / "node_modules"
-    terms = set(re.findall("[a-z0-9]+", words.lower()))
+    ignored = {"the", "and", "for", "with", "from", "that", "this", "plot", "chart", "using", "d3"}
+
+    def terms(value):
+        # Match both API spellings (curveBundle) and inflected search words (bundling).
+        parts = re.sub(r"([a-z])([A-Z])", r"\1 \2", value)
+        tokens = re.findall(r"[a-z0-9]+", parts.lower())
+        return {
+            re.sub(r"(?:ically|ical|ing|es|e|s|y)$", "", word) if len(word) > 4 else word
+            for word in tokens if len(word) >= 3 and word not in ignored
+        }
+
+    wanted = terms(words)
+    named = set(re.findall(r"\w+", words.lower())) - ignored
+    namespaces = set(re.findall(r"\bd3\b|\bplot(?=\.)", words.lower()))
+    if "observable plot" in words.lower():
+        namespaces.add("plot")
     hits = []
-    for folder in sorted(modules.glob("d3-*")):
-        readme = folder / "README.md"
-        dist = folder / "dist" / f"{folder.name}.js"
-        if not (readme.exists() and dist.exists()):
+    for namespace, entries in (("d3", _d3_entries), ("plot", _plot_entries)):
+        if namespaces and namespace not in namespaces:
             continue
-        desc = " ".join(
-            p
-            for p in readme.read_text().splitlines()[:12]
-            if p and not p.startswith(("#", "<", "-"))
-        )
-        exports = re.findall(r"^exports\.(\w+) =", dist.read_text(), re.M)
-        if exports:
-            hits.append((folder.name, desc, exports, "https://d3js.org/" + folder.name))
-    plot = modules / "@observablehq" / "plot" / "src" / "marks"
-    for path in sorted(plot.glob("*.d.ts")):
-        raw = path.read_text()
-        funcs = re.findall(r"export function (\w+)", raw)
-        desc = " ".join(re.findall(r"^ \* (.+)", raw, re.M)[:3])
-        if funcs:
-            mark = path.name.removesuffix(".d.ts")
-            hits.append(
-                (
-                    "Plot " + mark,
-                    desc,
-                    funcs,
-                    "https://observablehq.com/plot/marks/" + mark,
-                )
-            )
-
-    def score(item):
-        name, desc, exports, _ = item
-        return sum(
-            (4 if term in name.lower() else 0)
-            + (2 if term in " ".join(exports).lower() else 0)
-            + (term in desc.lower())
-            for term in terms
-            if len(term) >= 3
-        )
-
-    return [
-        {"library": n, "description": d[:360], "API": xs[:70], "docs": url}
-        for n, d, xs, url in sorted(hits, key=score, reverse=True)[:8]
-    ]
+        for library, name, api, usage, doc in entries(modules):
+            direct = len(wanted & terms(name)) + 2 * (name.lower() in named)
+            # A secondary mention in a long options discussion is rarely actionable.
+            description = len(wanted & terms(doc.partition("\n\n")[0])) if doc else 0
+            if not (direct or description):
+                continue
+            context = len(wanted & terms(api))
+            snippet = usage if len(usage) <= 360 else usage[:359].rstrip() + "…"
+            score = (direct, context, description, usage.startswith("Plot."))
+            hits.append((score, {"library": library, "API": api, "excerpt": snippet}))
+    hits.sort(key=lambda pair: pair[0], reverse=True)
+    if hits and hits[0][0][0]:
+        hits = [pair for pair in hits if pair[0][0]]
+    return [hit for _, hit in hits[:5]]
 
 
 COORD = """Delegate this request. Set data to the single word query or reuse. SQL is the analyst's job. The exact output keys are {"data":"query","analysis_task":"describe the computation", "view_task":"describe the visual task", "docs_query":"API search terms"}. Reuse only if the latest successful result already has all needed rows, columns and sample. Adapt to the user's question. Preserve selected rows and edge direction for a pure change of layout. Respect prior scope. Scope counts to seed papers unless context is requested. Produce no invented findings."""
 ANALYST = """You can request catalog or query. Catalog is already provided. Return {"queries":{"descriptive_name":"one SQLite SELECT or WITH ... SELECT per result",...}}. The host executes them and returns errors for repair. Compute in SQL, use clear aliases, provide all columns and keys needed for the requested view. Include labels/meaning useful to readers. For relations include stable endpoint IDs and relevant node labels/categories. Do not invent data. Include every relevant row within limits; if subsetting explain your selection in 'scope'. Also return {"scope":"short description of the actual selected data"} within the same object."""
 VIEW = """Create an original interactive view for this specific request. Return {"title":"short descriptive title","summary":"one or two short sentences grounded in the supplied results and actual scope","source":"function render(root, datasets, {d3, Plot}) { ... }"}. The supplied previews are abbreviated but datasets[name] contains ALL rows. Use installed D3 7.9 and/or Observable Plot 0.6.17. Only access the host root, datasets, d3, Plot and browser DOM. Use no network, imports, eval or external dependencies. Size the view to the actual container and keep labels legible at a 390px viewport. Use adequate bottom and side margins; aim for 420px high or less; the container is white. Treat titles as text. Make at least one meaningful, discoverable pointer or keyboard interaction. Titles and explanatory captions live outside the view, so avoid duplicate headings. Implement the requested algorithm in the generated code. Make selected counts and labels agree with the underlying rows and their direction. Keep layout and handlers bounded and clean up any simulation. Numeric fields are JSON numbers. For a change request reuse the previous view where helpful. If table contains zero rows render a visible empty-state explanation. Never emulate a chart using a screenshot. Keep code concise. If there are many labels, show a short label or legend by default and full text on interaction."""
+
+
+VIEW += """ For nonempty results add data-atlas-probe to ONE initially unselected control, and data-atlas-readout to the actual value or each visible list item revealed by operating it. Put only the SQL value in each marked element; keep its label and units outside. Use these fixed attribute names. Do not supply CSS selectors.
+Also return "interaction_check":{"action":"click|hover|enter","table":"SQL result table","where":{"column":"exact SQL value"},"column":"displayed SQL column"}. Omit column to compare a count of matching rows. Choose a central interaction that answers the question and that changes the readout. The browser acts on the marked control and compares the displayed values against the SQL rows. Use numeric filters for numeric columns. For entirely empty results omit the check."""
 
 
 def plan_request(call, log, context, reject=None):
@@ -238,8 +290,9 @@ def plan_request(call, log, context, reject=None):
             payload.update(previous_attempt=plan, error=str(error))
 
 
-def preview_view(source, datasets, url):
-    payload = json.dumps({"type": "render-preview", "source": source, "datasets": datasets})
+def preview_view(source, datasets, url, interaction_check=None):
+    payload = json.dumps({"type": "render-preview", "source": source, "datasets": datasets,
+                          "interaction_check": interaction_check})
     browser = subprocess.Popen(
         ["node", str(data.ROOT / "backend" / "preview.cjs"), url],
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -256,7 +309,7 @@ def preview_view(source, datasets, url):
     return output.strip()[:200]
 
 
-def run_job(record, old, db, preview_url, save):
+def run_job(record, old, db, preview_url, save, retry_view=None):
     deadline = time.monotonic() + int(os.getenv("ATLAS_RUN_TIMEOUT", "1200"))
     calls = 0
     usage = record["usage"] = {"api_calls": 0, "local_cache_hits": 0, "calls": []}
@@ -362,14 +415,19 @@ def run_job(record, old, db, preview_url, save):
         "previous": previous,
         "catalog": data.catalog(),
     }
-    plan = plan_request(call, log, ctx, reject)
-    accept()
+    if retry_view is None:
+        plan = plan_request(call, log, ctx, reject)
+        accept()
+        reuse = old if plan["data"] == "reuse" else None
+    else:
+        plan = retry_view["delegation"]
+        reuse = retry_view
     record["delegation"] = plan
     view_task = str(plan["view_task"])
-    if plan["data"] == "reuse" and old:
+    if reuse is not None:
         for k in ("datasets", "queries", "columns", "scope", "data_run_id"):
-            record[k] = old[k]
-        log("Coordinator", "reuse", "Reused results from " + old["data_run_id"])
+            record[k] = reuse[k]
+        log("Host", "reuse", "Reused query results from " + reuse["data_run_id"])
     else:
         log(
             "Analyst",
@@ -416,7 +474,12 @@ def run_job(record, old, db, preview_url, save):
         "results": profile(record["datasets"], record["columns"]),
         "installed_library_apis": docs,
     }
-    for attempt in range(3):
+    if retry_view is not None:
+        view["previous_chart_error"] = retry_view.get("error") or "No chart was published."
+        if retry_view.get("unpublished_view"):
+            view["previous_attempt"] = retry_view["unpublished_view"]
+    view_attempts = 1 if retry_view is not None else 3
+    for attempt in range(view_attempts):
         draft = None
         try:
             draft = call("View agent", VIEW, view)
@@ -428,13 +491,25 @@ def run_job(record, old, db, preview_url, save):
             code = draft["source"]
             if not isinstance(code, str) or not 20 < len(code) < 65000:
                 raise ValueError("Expected a bounded JavaScript render function.")
-            log("View agent", "preview", preview_view(code, record["datasets"], preview_url))
+            check = None
+            if any(record["datasets"].values()):
+                check = draft.get("interaction_check")
+                required = ("action", "table")
+                if not isinstance(check, dict) or not all(isinstance(check.get(k), str) and check[k].strip() for k in required):
+                    raise ValueError("Supply interaction_check.action and table, and mark the control and visible value in the view.")
+                check = {k: check[k] for k in ("action", "table", "where", "column") if k in check}
+            log("View agent", "preview", preview_view(code, record["datasets"], preview_url, check))
+            if check:
+                record["interaction_check"] = check
+            record.pop("unpublished_view", None)
             record.update(source=code, title=draft["title"], summary=draft["summary"])
             accept()
             return
         except (KeyError, ValueError, subprocess.TimeoutExpired) as exc:
             reject()
+            if isinstance(draft, dict) and isinstance(draft.get("source"), str) and len(draft["source"]) < 65000:
+                record["unpublished_view"] = {k: draft[k] for k in ("source", "title", "summary", "interaction_check") if k in draft}
             log("View agent", "validate_view" if draft is None else "preview", str(exc))
-            if attempt == 2:
+            if attempt + 1 == view_attempts:
                 raise
             view.update(previous_attempt=draft, error=str(exc))
