@@ -10,3 +10,5 @@ The three-step walkthrough and independent author question were submitted throug
 | [Author question](../runs/vis-authors.json) | A separate session joined authorships to papers, filtered to authors publishing in every track and ranked them by distinct papers. Local review marked the first interactive bar for automatic verification. All five ranks and counts match an independent byline count. |
 
 The six JSON files in this directory are original attempts that failed preview. Their IDs are preserved in the reviewed records. The default examples contain the versions checked in Chromium. Replaying the charts tested each of the 71 nodes in both network layouts against its observed degree, every edge in the radial layout, the selected author's count and all four views at a 390-pixel viewport. Opening a saved run executes no model calls.
+
+[Six additional questions, including two follow-ups and an automatic cache replay](additional-questions.md)
