@@ -62,7 +62,15 @@ try {
   });
   for (const width of [1280, 390]) {
     const page = await browser.newPage({ viewport: { width, height: 810 } });
+    // The renderer reports its measured height after generating the controls.
+    // Wait for that layout change before clicking, especially on mobile.
+    await page.addInitScript(() => {
+      window.addEventListener("message", ({ data }) => {
+        if (data?.type === "atlas-paint" && data.ok) window.testChartReady = true;
+      });
+    });
     await page.goto(base + "/?thread=ui-test&run=view1");
+    await page.waitForFunction(() => window.testChartReady);
     const frame = page.frameLocator(
       'iframe[title="Interactive analysis result"]',
     );
