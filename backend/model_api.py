@@ -4,11 +4,31 @@ import getpass
 import json
 import os
 import tempfile
-from http.client import HTTPException
+import time
+from email.utils import parsedate_to_datetime
+from http.client import HTTPException, IncompleteRead
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
+
+
+class TemporaryModelError(RuntimeError):
+    def __init__(self, message, retry_after=2):
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+def retry_delay(header):
+    if header:
+        try:
+            return max(0, int(header))
+        except ValueError:
+            try:
+                return max(0, parsedate_to_datetime(header).timestamp() - time.time())
+            except (TypeError, ValueError, OverflowError):
+                pass
+    return 2
 
 
 def key_path():
@@ -80,15 +100,25 @@ def chat_completion(provider, model, system, payload, timeout, *, role=None, usa
             reply = json.load(response)
     except HTTPError as exc:
         exc.close()
+        if exc.code in {408, 429, 500, 502, 503, 504}:
+            reason = "The model service is rate-limiting requests." if exc.code == 429 else "The model service is temporarily unavailable."
+            raise TemporaryModelError(
+                f"{reason} (HTTP {exc.code})", retry_delay(exc.headers.get("Retry-After"))
+            ) from None
         detail = {
             401: "Check the configured API key.",
             402: "Check your API account balance.",
             403: "Check the API key and model permissions.",
             404: "Check the base URL and model name.",
-            429: "The provider rate limit was reached. Try again later.",
         }.get(exc.code, "Check the model configuration and provider status.")
         raise RuntimeError(f"Model API returned HTTP {exc.code}. {detail}") from None
-    except (URLError, TimeoutError, HTTPException):
+    except (TimeoutError, ConnectionError, IncompleteRead):
+        raise TemporaryModelError("The connection to the model API timed out or was interrupted.") from None
+    except URLError as exc:
+        if isinstance(exc.reason, (TimeoutError, ConnectionError)):
+            raise TemporaryModelError("The connection to the model API timed out or was interrupted.") from None
+        raise RuntimeError("Could not connect to the model API. Check the endpoint and connection.") from None
+    except HTTPException:
         raise RuntimeError("Could not reach the model API within the request. Check the endpoint and connection.") from None
     if usage_hook is not None and isinstance(reply, dict) and isinstance(reply.get("usage"), dict):
         usage = reply["usage"]

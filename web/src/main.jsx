@@ -241,9 +241,14 @@ function Result({ record, onRetry, retryDisabled }) {
       )}
       <h1>{record.title || record.question}</h1>
       {record.status === "failed" && (
-        <p className="error" role="alert">
-          {clean(record.error || "This run did not complete.")}
-        </p>
+        <>
+          <p className="error" role="alert">{clean(record.error || "This run did not complete.")}</p>
+          {onRetry && (
+            <button className="retry-chart" disabled={retryDisabled} onClick={onRetry}>
+              {record.data_run_id && Object.keys(record.datasets || {}).length && record.delegation ? "Retry chart" : "Retry analysis"}
+            </button>
+          )}
+        </>
       )}
       {record.scope && (
         <details className="scope">
@@ -280,11 +285,6 @@ function Result({ record, onRetry, retryDisabled }) {
                 </button>
               ))}
             </div>
-            {record.status === "failed" && available.includes("Data") && onRetry && (
-              <button className="retry-chart" disabled={retryDisabled} onClick={onRetry}>
-                Retry chart
-              </button>
-            )}
           </div>
           <div
             className="result-content"
@@ -479,11 +479,11 @@ function App() {
     choose(uid());
     setTimeout(() => formRef.current?.focus(), 60);
   }
-  async function submit(question, retryViewOf) {
+  async function submit(question, retryOf) {
     if (!question || sending || busy || offline) return;
     const gen = generation.current;
-    if (request.current?.question !== question || request.current?.retry_view_of !== retryViewOf)
-      request.current = { question, request_id: uid(), retry_view_of: retryViewOf, collection };
+    if (request.current?.question !== question || request.current?.retry_of !== retryOf)
+      request.current = { question, request_id: uid(), retry_of: retryOf, collection };
     setSending(true);
     setError("");
     try {
@@ -498,7 +498,7 @@ function App() {
       if (gen !== generation.current) return;
       request.current = null;
       submittedRun.current = run_id;
-      if (!retryViewOf) setDraft("");
+      if (!retryOf) setDraft("");
       setSelected(run_id);
       setBusy(true);
       revision();

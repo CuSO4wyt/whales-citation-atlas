@@ -148,6 +148,15 @@ class HarnessTests(unittest.TestCase):
                     self.assertEqual(len(read(route)["runs"]), 2)
                     self.assertEqual(read("/api/runs/prior"), initial)
                     self.assertEqual(Store(state / "runs").rows["prior"], initial)
+                    # Retrying an old follow-up must use its original context.
+                    http.store.save({**initial, "run_id":"later", "created_at":"9999"})
+                    retry_request = {**request, "request_id":"retry-one", "retry_of":rid}
+                    retry_id = read(route,retry_request)["run_id"]
+                    self.assertNotEqual(retry_id, rid)
+                    self.assertEqual(retry_id, read(route,retry_request)["run_id"])
+                    retry_row = read("/api/runs/" + retry_id)
+                    self.assertEqual(retry_row["parent_run_id"], "prior")
+                    self.assertEqual(retry_row["retry_of"], rid)
                 finally:
                     http.shutdown()
 

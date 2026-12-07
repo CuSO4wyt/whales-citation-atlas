@@ -309,9 +309,10 @@ def preview_view(source, datasets, url, interaction_check=None):
     return output.strip()[:200]
 
 
-def run_job(record, old, db, preview_url, save, retry_view=None):
+def run_job(record, old, db, preview_url, save, retry_view=None, saved_plan=None):
     deadline = time.monotonic() + int(os.getenv("ATLAS_RUN_TIMEOUT", "1200"))
     calls = 0
+    transport_retry_available = retry_view is None
     usage = record["usage"] = {"api_calls": 0, "local_cache_hits": 0, "calls": []}
     provider_name = provider()
     requested_model = model_label()
@@ -331,7 +332,7 @@ def run_job(record, old, db, preview_url, save, retry_view=None):
         save(record)
 
     def call(role, prompt, payload):
-        nonlocal calls, pending, cached_path
+        nonlocal calls, pending, cached_path, transport_retry_available
         pending = None
         cached_path = None
         remaining = deadline - time.monotonic()
@@ -353,29 +354,37 @@ def run_job(record, old, db, preview_url, save, retry_view=None):
                 record.setdefault("models", {})[role] = cached["model"]
                 log(role, "model_cache", f"Local cache hit · {provider_name} · {cached['model']}")
                 return cached["response"]
-        if calls >= 9:
-            raise RuntimeError("The model-call or time budget was exhausted.")
-        calls += 1
-        if paid_api:
-            usage["api_calls"] += 1
-            detail = {"role": role, "provider": provider_name, "requested_model": requested_model}
-            usage["calls"].append(detail)
-        log(role, "model", f"Call {calls} · {provider_name} · {requested_model}")
-        timeout_name = (
-            "ATLAS_VIEW_TIMEOUT" if role == "View agent" else "ATLAS_MODEL_TIMEOUT"
-        )
-        default_seconds = 420 if role == "View agent" else 180
-        timeout = max(
-            1, min(int(remaining), int(os.getenv(timeout_name, default_seconds)))
-        )
-        try:
-            response, actual_model = ask(
-                role, prompt, payload, timeout, usage_hook=detail.update if paid_api else None,
-            )
-        except subprocess.TimeoutExpired:
-            raise RuntimeError(
-                f"{role} model call exceeded its {timeout}-second limit."
-            ) from None
+        while True:
+            remaining = deadline - time.monotonic()
+            if calls >= 9 or remaining <= 1:
+                raise RuntimeError("The model-call or time budget was exhausted.")
+            calls += 1
+            if paid_api:
+                usage["api_calls"] += 1
+                detail = {"role": role, "provider": provider_name, "requested_model": requested_model}
+                usage["calls"].append(detail)
+            log(role, "model", f"Call {calls} · {provider_name} · {requested_model}")
+            timeout_name = "ATLAS_VIEW_TIMEOUT" if role == "View agent" else "ATLAS_MODEL_TIMEOUT"
+            default_seconds = 420 if role == "View agent" else 180
+            timeout = max(1, min(int(remaining), int(os.getenv(timeout_name, default_seconds))))
+            try:
+                response, actual_model = ask(
+                    role, prompt, payload, timeout, usage_hook=detail.update if paid_api else None,
+                )
+                break
+            except model_api.TemporaryModelError as exc:
+                detail["error"] = str(exc)
+                wait = exc.retry_after
+                if wait > 30:
+                    raise RuntimeError(f"{exc} The provider requested a wait of {wait:.0f}s. Retry after that.") from None
+                if (not transport_retry_available or calls >= 9
+                        or time.monotonic() + wait + 1 >= deadline):
+                    raise
+                transport_retry_available = False
+                log(role, "retry", f"{exc} Retrying this step once after {wait:.0f}s.")
+                time.sleep(wait)
+            except subprocess.TimeoutExpired:
+                raise RuntimeError(f"{role} model call exceeded its {timeout}-second limit.") from None
         record.setdefault("models", {})[role] = actual_model
         if paid_api:
             detail["served_model"] = actual_model
@@ -416,8 +425,12 @@ def run_job(record, old, db, preview_url, save, retry_view=None):
         "catalog": data.catalog(data.collection_for(record)),
     }
     if retry_view is None:
-        plan = plan_request(call, log, ctx, reject)
-        accept()
+        if saved_plan:
+            plan = saved_plan
+            log("Coordinator", "reuse", "Resuming with the original analysis plan.")
+        else:
+            plan = plan_request(call, log, ctx, reject)
+            accept()
         reuse = old if plan["data"] == "reuse" else None
     else:
         plan = retry_view["delegation"]
@@ -489,6 +502,8 @@ def run_job(record, old, db, preview_url, save, retry_view=None):
                 log("Host", "replay_view", "Checking the saved chart against its original query results.")
                 draft = saved_draft
             else:
+                if attempt:
+                    log("View agent", "retry", "Revising the chart using the saved rows and preview feedback.")
                 draft = call("View agent", VIEW, view)
             if not all(
                 isinstance(draft.get(k), str) and draft[k].strip()

@@ -54,7 +54,7 @@ class Store:
                 key=lambda r: r["created_at"],
             )
 
-    def submit(self, thread, question, request_id, databases, preview_url, retry_view_of=None, collection=None):
+    def submit(self, thread, question, request_id, databases, preview_url, retry_view_of=None, collection=None, retry_of=None):
         with self.lock:
             rows = self.list(thread)
             existing = data.collection_for(rows[0]) if rows else None
@@ -80,15 +80,23 @@ class Store:
                 )
             old = next((r for r in reversed(rows) if r["status"] == "succeeded"), None)
             retry = None
-            if retry_view_of is not None:
-                retry = self.rows.get(retry_view_of)
-                if (not retry or retry["thread_id"] != thread or retry["status"] != "failed"
-                        or not retry.get("datasets") or not retry.get("delegation") or not retry.get("data_run_id")):
-                    raise ValueError("Choose a failed chart with completed query results in this session.")
+            chart_retry = None
+            saved_plan = None
+            if retry_of is not None or retry_view_of is not None:
+                if retry_of is not None and retry_view_of is not None:
+                    raise ValueError("Specify a single run to retry.")
+                retry = self.rows.get(retry_of if retry_of is not None else retry_view_of)
+                if not retry or retry["thread_id"] != thread or retry["status"] != "failed":
+                    raise ValueError("Choose a failed run from this session.")
                 if question != retry["question"]:
-                    raise ValueError("A chart retry must keep the original question.")
-                # The failed follow-up may have depended on a different earlier chart.
+                    raise ValueError("A retry must keep the original question.")
                 old = self.rows.get(retry.get("parent_run_id"))
+                if retry.get("datasets") and retry.get("delegation") and retry.get("data_run_id"):
+                    chart_retry = retry
+                elif retry_view_of is not None:
+                    raise ValueError("Choose a failed chart with completed query results.")
+                elif retry.get("dataset_version") == data.catalog(collection)["version"]:
+                    saved_plan = retry.get("delegation")
             rid = uuid.uuid4().hex[:16]
             row = dict(
                 run_id=rid,
@@ -109,14 +117,16 @@ class Store:
                 error=None,
             )
             if retry:
-                row.update(retry_view_of=retry["run_id"], dataset_version=retry["dataset_version"])
+                row["retry_of"] = retry["run_id"]
+            if chart_retry:
+                row.update(retry_view_of=chart_retry["run_id"], dataset_version=chart_retry["dataset_version"])
             self.save(row)
 
             def process():
                 row["status"] = "running"
                 self.save(row)
                 try:
-                    agents.run_job(row, old, db, preview_url, self.save, retry_view=retry)
+                    agents.run_job(row, old, db, preview_url, self.save, retry_view=chart_retry, saved_plan=saved_plan)
                     row["status"] = "succeeded"
                 except Exception as exc:
                     row.update(status="failed", error=str(exc)[:1100])
@@ -158,7 +168,7 @@ class Handler(SimpleHTTPRequestHandler):
             if not 0 < len(question) <= 5000 or not re.fullmatch(NAME, request_id):
                 raise ValueError("Invalid question or request identifier.")
             rid = self.server.store.submit(
-                route[1], question, request_id, self.server.databases, self.server.preview_url, req.get("retry_view_of"), req.get("collection")
+                route[1], question, request_id, self.server.databases, self.server.preview_url, req.get("retry_view_of"), req.get("collection"), req.get("retry_of")
             )
             self.result(202, {"run_id": rid})
         except BlockingIOError as exc:

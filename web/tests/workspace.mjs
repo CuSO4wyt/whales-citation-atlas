@@ -56,7 +56,7 @@ const server = createServer(async (req, res) => {
       for await (const chunk of req) body += chunk;
       const request = JSON.parse(body);
       submissions.push(request);
-      const run = request.retry_view_of ? recovered : failed;
+      const run = request.retry_of ? recovered : failed;
       history.push(run);
       return json(res, { run_id: run.run_id });
     }
@@ -164,7 +164,7 @@ try {
     const [original, retry] = submissions;
     assert.ok(retry.request_id && retry.request_id !== original.request_id);
     assert.deepEqual(retry, {
-      question: failed.question, request_id: retry.request_id, retry_view_of: failed.run_id, collection: "nju",
+      question: failed.question, request_id: retry.request_id, retry_of: failed.run_id, collection: "nju",
     });
     await page.close();
   }
@@ -173,6 +173,17 @@ try {
   await p.getByRole("alert").filter({ hasText: earlyFailure.error }).waitFor();
   assert.equal(await p.getByRole("tab").count(), 0);
   assert.equal(await p.getByRole("button", { name: "Retry chart" }).count(), 0);
+  await p.getByRole("textbox", {name:"Follow-up question"}).fill("Keep my draft");
+  const earlyRoute = "**/api/threads/" + earlyFailure.thread_id + "/runs";
+  await p.route(earlyRoute, route => route.request().method() === "POST"
+    ? route.fulfill({json:{run_id:recovered.run_id}})
+    : route.continue());
+  const earlyPost = p.waitForRequest(r => r.method() === "POST" && r.url().endsWith("/runs"));
+  await p.getByRole("button",{name:"Retry analysis"}).click();
+  assert.equal((await earlyPost).postDataJSON().retry_of,earlyFailure.run_id);
+  await p.getByRole("heading",{name:recovered.title}).waitFor();
+  assert.equal(await p.getByRole("textbox", {name:"Follow-up question"}).inputValue(),"Keep my draft");
+  await p.unroute(earlyRoute);
   const failedLink = base + "/?thread=ui-test&run=" + failed.run_id;
   const retryButton = p.getByRole("button", { name: "Retry chart" });
   history = [fixture, failed, { ...recovered, status: "running" }];

@@ -22,6 +22,8 @@ Use `python3 -m backend.server --help` for local port and state directory option
 
 DeepSeek and compatible API responses are cached in the local state directory after Atlas validates the plan, executes the SQL or previews the chart. Repeating an identical request with the same provider, model, context and data can reuse all three roles. A cache hit still runs the SQL or previews the chart, including its saved interaction check. An accepted repair also serves the original request. Opening a saved example makes no model requests.
 
+A question has one automatic retry for a temporary model-service error (rate limiting, a temporary server error, a timeout or an interrupted connection). Atlas resends just the failed model request after two seconds or the provider's requested wait, up to 30 seconds and within the run budget. The run records each attempted API call and the retry in its activity. Authentication and balance errors return immediately. An explicit chart-only retry keeps its existing one-call limit.
+
 Run activity marks a local hit as `model_cache`. The run JSON records attempted API calls and any usage the provider returns, including DeepSeek’s input-cache hits and misses. The stable catalog precedes the question so the provider can reuse matching prompt prefixes. DeepSeek chart generation uses non-thinking mode to reserve the output budget for the render function. [DeepSeek context caching](https://api-docs.deepseek.com/guides/kv_cache/)
 
 ## From a question to an inspected result
@@ -44,7 +46,7 @@ Only a loopback deployment is supported. Requests are processed once per convers
 | GET | /api/threads/THREAD/runs | Conversation history in creation order |
 | GET | /api/runs/RUN | Status, events, data, SQL, source and parent run |
 
-When a failed run has saved chart code and an interaction check, Retry chart first revalidates that draft locally. Only a failed replay needs another view call. For a chart-only retry, send the original question, a new request ID and an additional `retry_view_of` field containing the failed run ID from the same conversation. The resulting run records its source, its unchanged data origin and its own model usage.
+When a failed run has saved chart code and an interaction check, Retry chart first revalidates that draft locally. Only a failed replay needs another view call. To retry a failed analysis or chart, send the original question, a new request ID and `retry_of` containing the failed run ID. The server restores the original conversation context, reuses the saved plan when applicable and automatically chooses chart-only retry when the rows exist. The previous `retry_view_of` request still supports chart-only retries. The resulting run records its source, its unchanged data origin and its own model usage.
 
 The service loads saved examples from `examples/runs/` and private local history from `.atlas/runs/`. It builds a SQLite database for each collection. New sessions default to IEEE VIS. A session keeps its collection across follow-ups and retries. Previously saved NJU runs reopen against the NJU data. A rendering-only follow-up retains the same `data_run_id` and the exact rows from the earlier run.
 

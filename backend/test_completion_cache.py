@@ -31,6 +31,8 @@ class CompletionCacheTests(unittest.TestCase):
             response = self.replies[role]
             if isinstance(response, list):
                 response = response.pop(0)
+            if isinstance(response, Exception):
+                raise response
             text = response if isinstance(response, str) else json.dumps(response)
             return text, "served-model"
 
@@ -145,6 +147,40 @@ class CompletionCacheTests(unittest.TestCase):
         self.preview.assert_called_once()
         self.assertEqual(fresh["source"], VIEW["source"])
         self.assertEqual(fresh["usage"]["api_calls"], 0)
+
+    def test_temporary_failure_retries_only_the_current_step(self):
+        self.replies["View agent"] = [agents.model_api.TemporaryModelError("busy", 0), VIEW]
+        with patch.object(data, "execute", wraps=data.execute) as execute:
+            r = self.run_question()
+        self.assertEqual(execute.call_count, 1)
+        self.assertEqual([c["role"] for c in r["usage"]["calls"]], ["Coordinator","Analyst","View agent","View agent"])
+        self.assertEqual(r["usage"]["api_calls"], 4)
+        self.assertEqual([e["actor"] for e in r["events"] if e["tool"] == "retry"], ["View agent"])
+
+    def test_one_transport_retry_across_roles_and_long_wait_stops(self):
+        busy = agents.model_api.TemporaryModelError("busy", 0)
+        self.replies["Coordinator"] = [busy, PLAN]
+        self.replies["Analyst"] = [busy, QUERY]
+        with self.assertRaisesRegex(RuntimeError, "busy"):
+            self.run_question()
+        self.assertEqual(self.api.call_count, 3)
+        self.replies["Coordinator"] = agents.model_api.TemporaryModelError("try later", 60)
+        self.api.reset_mock()
+        with self.assertRaisesRegex(RuntimeError, "try later"):
+            self.run_question(question="Different question")
+        self.assertEqual(self.api.call_count, 1)
+
+    def test_analysis_retry_resumes_plan_and_chart_retry_keeps_its_call_limit(self):
+        fresh = {"run_id": "retry-plan", "question": "Count them", "events": []}
+        agents.run_job(fresh, None, self.db, "fixture", lambda _: None, saved_plan=PLAN)
+        self.assertEqual([c["role"] for c in fresh["usage"]["calls"]], ["Analyst","View agent"])
+        fresh.update(status="failed", error="Chart unavailable")
+        self.replies["View agent"] = agents.model_api.TemporaryModelError("busy", 0)
+        self.api.reset_mock()
+        retry = {"run_id":"retry-view","question":fresh["question"],"events":[]}
+        with self.assertRaisesRegex(RuntimeError, "busy"):
+            agents.run_job(retry, None, self.db, "fixture", lambda _: None, retry_view=fresh)
+        self.assertEqual(self.api.call_count, 1)
 
     def test_key_identity_and_concurrent_publication(self):
         fields = dict(

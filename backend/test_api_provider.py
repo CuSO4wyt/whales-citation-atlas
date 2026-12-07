@@ -8,7 +8,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
 
-from . import agents
+from . import agents, model_api
 
 
 def completion(content, reason="stop"):
@@ -26,6 +26,8 @@ class Peer(BaseHTTPRequestHandler):
         encoded = json.dumps(payload).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
+        if getattr(self.server, "retry_after", None):
+            self.send_header("Retry-After", self.server.retry_after)
         self.send_header("Content-Length", str(len(encoded)))
         self.end_headers()
         self.wfile.write(encoded)
@@ -49,6 +51,7 @@ class ApiProviderTests(unittest.TestCase):
 
     def setUp(self):
         self.peer.calls = []
+        self.peer.retry_after = None
         self.peer.reply = (200, completion('{"data":"query"}'))
         self.settings = {
             "ATLAS_PROVIDER": "api",
@@ -130,6 +133,19 @@ class ApiProviderTests(unittest.TestCase):
             self.ask()
         self.assertNotIn("example-custom-token", str(failure.exception))
         self.assertTrue(str(failure.exception).strip())
+
+    def test_only_temporary_provider_failures_request_a_retry(self):
+        self.peer.retry_after = "7"
+        for code in (429, 503, 504):
+            self.peer.reply = code, {}
+            with self.assertRaises(model_api.TemporaryModelError) as failure:
+                self.ask()
+            self.assertEqual(failure.exception.retry_after, 7)
+        for code in (400, 401, 402, 403, 422):
+            self.peer.reply = code, {}
+            with self.assertRaises(RuntimeError) as failure:
+                self.ask()
+            self.assertNotIsInstance(failure.exception, model_api.TemporaryModelError)
 
     def test_incomplete_message_is_rejected_before_use(self):
         for envelope in (
