@@ -228,6 +228,7 @@ function Result({ record, onRetry, retryDisabled }) {
   const [selectedPane, setPane] = useState("Chart");
   const [log, setLog] = useState(false);
   if (!record) return null;
+  const chartFailed = record.status === "failed" && Boolean(record.data_run_id) && Object.keys(record.datasets || {}).length > 0;
   const available = record.status === "succeeded" ? Object.keys(panes) : [];
   if (record.status === "failed") {
     if (Object.keys(record.datasets || {}).length) available.push("Data");
@@ -237,7 +238,7 @@ function Result({ record, onRetry, retryDisabled }) {
   return (
     <section className="result">
       {record.status !== "succeeded" && (
-        <p role="status" className={"status " + record.status}>{statusName(record.status)}</p>
+        <p role="status" className={"status " + record.status}>{chartFailed ? "Data ready · Chart unavailable" : statusName(record.status)}</p>
       )}
       <h1>{record.title || record.question}</h1>
       {record.status === "failed" && (

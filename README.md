@@ -1,6 +1,6 @@
 # Citation Atlas
 
-Explore 1,003 IEEE VIS papers and 3,942 citations across InfoVis, SciVis and VAST. Ask a question in ordinary language, inspect the SQL and rows behind the answer, and revise the visualization in the same conversation. A coordinator, an analyst and a view author make separate model calls. Their tools execute SQL and generated D3 or Observable Plot code against the selected local collection.
+Explore 1,003 IEEE VIS papers and 3,942 citations across InfoVis, SciVis and VAST. Ask a question in ordinary language, inspect the SQL and rows behind the answer, and revise the visualization in the same conversation. A coordinator plans the work, an analyst queries the data, and a view author handles custom graphics. Their tools execute SQL and generated D3 or Observable Plot code against the selected local collection.
 
 [Narrated walkthrough](demo/walkthrough.mp4) · [System design (PDF)](design/architecture.pdf) · [Recorded runs](examples/runs/) · [Data provenance](data/README.md)
 
@@ -28,11 +28,13 @@ The opening view lets you select a conference year, filter by track and search p
 
 DeepSeek generated the SQL and chart drafts for all four questions. Local edits to the two network views and the author chart are documented with their original outputs. All four open without an API call. [Validation and model records](examples/vis-validation/README.md)
 
+For a single number, Atlas displays the queried value directly. Ranked comparisons, equal-width histograms and heatmaps can also use shared components with clickable, keyboard-accessible details. The agents select a display and bind its fields to the data. For other requests they can generate custom D3 or Observable Plot views, including networks. An empty result, a missing value and a measured zero are shown separately.
+
 ## What happens to a question
 
 1. The coordinator reads the question, database catalog and previous successful result. It decides whether the follow-up needs new rows.
 2. The analyst writes SQL. A separate, read-only SQLite worker enforces query and output limits. The result keeps its named data tables and executed queries.
-3. The view agent searches the installed libraries, chooses how to encode the data and writes an interactive render function. Before publication, a browser opens the chart, tries one interaction and compares the displayed values with the query results. A mismatch goes back to the view agent for repair.
+3. For standard components the analyst supplies field bindings for the host to verify and render. For custom graphics the view agent searches the installed libraries, chooses how to encode the data and writes an interactive render function. Before publication, a browser opens the chart, tries one interaction and compares the displayed values with the query results. A mismatch goes back to the view agent for repair.
 4. The workspace exposes Chart, Data, Query and Source for that version. Run activity shows who called each tool. A later question can reuse a result or calculate a new one. A temporary model-service failure gets one automatic retry of that step. If the analysis stops before returning rows, **Retry analysis** resumes from the saved plan when available. If drawing fails after the query succeeds, open the failed run to inspect its Data or Query. **Retry chart** redraws those rows with at most one new model call.
 
 ![How a question becomes a verifiable view](design/architecture.png)

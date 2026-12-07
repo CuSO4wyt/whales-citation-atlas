@@ -1,6 +1,7 @@
 import * as d3 from "d3";
 import * as Plot from "@observablehq/plot";
 
+import {infoGraphic} from "./info-graphics.js";
 import {networkEdges} from "./network-edges.js";
 
 const root = document.getElementById("view");
@@ -14,6 +15,7 @@ const send = (ok, error) =>
       ok,
       error,
       height: Math.ceil(root.getBoundingClientRect().height),
+      compact: Boolean(root.dataset.infoGraphic),
     },
     "*",
   );
@@ -122,7 +124,8 @@ window.addEventListener("message", async (event) => {
       throw new Error(
         "The view must define render(root, datasets, {d3, Plot}).",
       );
-    dispose = await window.__atlasRender(root, datasets, { d3, Plot, bindRow, showRow, selectRows, networkEdges });
+    dispose = await window.__atlasRender(root, datasets, { d3, Plot, bindRow, showRow, selectRows, networkEdges,
+      infoGraphic: (container, spec) => infoGraphic(container, datasets, selectRows, spec) });
     if (dispose instanceof Node && !root.contains(dispose))
       root.append(dispose);
     const start = performance.now();

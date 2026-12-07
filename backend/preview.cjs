@@ -21,12 +21,13 @@ async function main() {
     const page = await context.newPage();
     const check = input.interaction_check;
     const network = check && ["node_link", "hierarchical_bundle"].includes(input.layout);
-    const widths = network ? [900, 390] : [900];
+    const component = ["metric","ranking","histogram","heatmap"].includes(input.layout);
+    const widths = network || component ? [900, 390] : [900];
     for (const width of widths) {
       await page.setViewportSize({width, height:720});
       await page.goto(url.href, {waitUntil:'load',timeout:12000});
       // At a 390px viewport the workspace has 12px gutters on each side.
-      if (network && width === 390) await page.locator('#stage').evaluate(stage => { stage.style.marginInline = '12px'; });
+      if ((network || component) && width === 390) await page.locator('#stage').evaluate(stage => { stage.style.marginInline = '12px'; });
       const result = await page.evaluate(data => new Promise((resolve,reject) => {
         const timer = setTimeout(() => reject(Error('Preview timed out waiting for visible output.')),12000);
         window.addEventListener('message', function listener(event) {
@@ -53,7 +54,15 @@ async function main() {
             route.length >= 3 && Math.min(...route) < Math.min(route[0], route[route.length-1]));
         }))) throw Error('Bundle each edge along its source-to-target hierarchy path through the common ancestor.');
       }
-      if (check) await checkInteraction(page, check, input.datasets, network);
+      if (check?.action === 'metric') {
+        const frame = page.frameLocator('iframe[title="Interactive analysis result"]');
+        const field = frame.locator('[data-atlas-metric]');
+        const value = input.datasets[check.table][0][check.column];
+        const expected = value == null ? 'No value' : await page.evaluate(v =>
+          new Intl.NumberFormat(undefined, {maximumSignificantDigits:15}).format(v), value);
+        if (!await field.isVisible() || await field.getAttribute('data-atlas-metric') !== check.column ||
+            await field.innerText() !== expected) throw Error('The displayed value does not match its query result.');
+      } else if (check) await checkInteraction(page, check, input.datasets, network || component);
     }
     console.log(check ? 'Rendered in Chromium · selected readouts matched SQL rows at ' + widths.join('/') + ' px' : 'Rendered in Chromium');
   } finally { await browser.close(); }

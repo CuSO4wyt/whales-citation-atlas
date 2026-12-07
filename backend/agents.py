@@ -10,7 +10,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import completion_cache, data, model_api
+from . import completion_cache, data, info_views, model_api
 
 
 def provider():
@@ -267,7 +267,20 @@ def library_search(words):
     return [hit for _, hit in hits[:5]]
 
 
-COORD = """Delegate this request. Set data to the single word query or reuse. SQL is the analyst's job. The exact output keys are {"data":"query","analysis_task":"describe the computation", "view_task":"describe the visual task", "docs_query":"API search terms","view_layout":"other"}. Classify the requested output as node_link (ordinary or force node-link diagram), hierarchical_bundle (links bundled through actual groups), or other (including heatmaps of network data). Reuse only if the latest successful result already has all needed rows, columns and sample. Adapt to the user's question. Preserve selected rows and edge direction for a pure change of layout. Respect prior scope. Scope counts to seed papers unless context is requested. Produce no invented findings."""
+COORD = """Delegate the computation and presentation. Return a JSON object with these keys:
+data: "query" or "reuse". Reuse only when the previous successful result has all rows and columns needed.
+analysis_task: describe the computation and scope. SQL is the analyst's job.
+view_layout: choose the most specific applicable value:
+- metric: answer a question asking for a single number, including a total.
+- ranking: compare categories or rank items by one number using horizontal bars.
+- histogram: show frequencies over equal-width numeric intervals. If the user specifies the first lower bound or bin width, include the numeric values in histogram_bins using start and/or width.
+- heatmap: show one number per row/column combination as a matrix.
+- node_link: ordinary or force-directed network.
+- hierarchical_bundle: links bundled through actual groups.
+- other: a custom visualization, including line charts, scatterplots, multiple series or special interactions.
+view_task: describe what to display and which fields a reader should see on interaction.
+docs_query: relevant library search terms.
+Keep prior scope for follow-ups and preserve endpoints and direction for layout-only changes. Scope counts to seed papers unless context is requested. Do not invent findings."""
 ANALYST = """You can request catalog or query. Catalog is already provided. Return {"queries":{"descriptive_name":"one SQLite SELECT or WITH ... SELECT per result",...}}. The host executes them and returns errors for repair. Compute in SQL, use clear aliases, provide all columns and keys needed for the requested view. Include labels/meaning useful to readers. For relations include stable endpoint IDs and relevant node labels/categories. Do not invent data. Include every relevant row within limits; if subsetting explain your selection in 'scope'. Also return {"scope":"short description of the actual selected data"} within the same object."""
 VIEW = """Create an original interactive view for this specific request. Return one JSON object with four top-level fields in this order: interaction_check, title, summary, source. Write the check before the JavaScript. A nonempty result requires interaction_check with action, table, where and displayed columns or a grouped count. Use a short descriptive title, a brief summary grounded in the actual scope and a JavaScript function render(root, datasets, {d3, Plot, selectRows, networkEdges}). The supplied previews are abbreviated but datasets[name] contains ALL rows. Use installed D3 7.9 and/or Observable Plot 0.6.17. Use the supplied libraries, helpers, data and browser DOM. Use no network, imports, eval or external dependencies. Size the view to the actual container and keep labels legible at a 390px viewport. Use adequate bottom and side margins; aim for 420px high or less; the container is white. Treat titles as text. Make at least one meaningful, discoverable pointer or keyboard interaction. Titles and explanatory captions live outside the view, so avoid duplicate headings. Implement the requested algorithm in the generated code. Make selected counts and labels agree with the underlying rows and their direction. Keep layout and handlers bounded and clean up any simulation. Numeric fields are JSON numbers. For a change request reuse the previous view where helpful. If table contains zero rows render a visible empty-state explanation. Never emulate a chart using a screenshot. Keep code concise. If there are many labels, show a short label or legend by default and full text on interaction."""
 
@@ -298,8 +311,8 @@ def plan_request(call, log, context, reject=None):
             plan = call("Coordinator", COORD, payload)
             if plan.get("data") not in ("query", "reuse"):
                 raise ValueError("The data field must contain exactly query or reuse.")
-            if plan.get("view_layout", "other") not in ("node_link", "hierarchical_bundle", "other"):
-                raise ValueError("Choose node_link, hierarchical_bundle or other for view_layout.")
+            if plan.get("view_layout", "other") not in ("node_link", "hierarchical_bundle", "other", *info_views.CHANNELS):
+                raise ValueError("Choose a supported view_layout or other for a custom visualization.")
             if plan["data"] == "reuse" and not context.get("previous"):
                 raise ValueError("No prior result is available. Choose query.")
             for key in ("analysis_task", "view_task", "docs_query"):
@@ -462,6 +475,8 @@ def run_job(record, old, db, preview_url, save, retry_view=None, saved_plan=None
         reuse = retry_view
     record["delegation"] = plan
     view_task = str(plan["view_task"])
+    component = plan.get("view_layout") if plan.get("view_layout") in info_views.CHANNELS else None
+    display = None
     if reuse is not None:
         for k in ("datasets", "queries", "columns", "scope", "data_run_id"):
             record[k] = reuse[k]
@@ -473,10 +488,17 @@ def run_job(record, old, db, preview_url, save, retry_view=None, saved_plan=None
             "Read works, citations, field definitions and sampling boundary.",
         )
         task = {**ctx, "task": plan["analysis_task"], "view_needs": view_task}
+        analyst_prompt = ANALYST
+        if component:
+            analyst_prompt += "\nFor a standard display, include its binding under display alongside queries and scope. For a custom chart omit display. " + info_views.GUIDE
+            task["requested_component"] = component
+            if component == "histogram":
+                task["histogram_bins"] = plan.get("histogram_bins", {})
+                analyst_prompt += " Use SQL aliases bin_start, bin_end, frequency for the three channels. Return numeric half-open interval boundaries [bin_start, bin_end), including for integer data: width 2 starting at 0 has bounds 0 and 2, then 2 and 4. Bind lower to bin_start, upper to bin_end and value to frequency in display.channels. Materialize a row with count zero for every empty bin from the requested start through the last bin. Include the requested first bin even if all observed values fall later. Use a recursive CTE and a left join if needed."
         for attempt in range(3):
             action = None
             try:
-                action = call("Analyst", ANALYST, task)
+                action = call("Analyst", analyst_prompt, task)
                 queries = action["queries"]
                 if not isinstance(queries, dict) or not 1 <= len(queries) <= 5:
                     raise ValueError("Return one to five named SQL queries.")
@@ -486,6 +508,19 @@ def run_job(record, old, db, preview_url, save, retry_view=None, saved_plan=None
                     datasets[name] = result["rows"]
                     columns[name] = result["columns"]
                     log("Analyst", "query", f"{name} · {len(result['rows'])} rows")
+                display = action.get("display")
+                if component == "histogram":
+                    hist_channels = {"lower": "bin_start", "upper": "bin_end", "value": "frequency"}
+                    tables = [name for name, fields in columns.items() if set(hist_channels.values()) <= set(fields)]
+                    if len(tables) != 1:
+                        raise ValueError("Return one histogram result with numeric bin_start, exclusive bin_end and frequency.")
+                    table = tables[0]
+                    contract = {"component": "histogram", "table": table, "channels": hist_channels,
+                                "title": "Histogram", "labels": {field: field for field in hist_channels.values()}}
+                    info_views.bind_view(contract, datasets, columns)
+                    info_views.check_bins(contract, datasets, plan.get("histogram_bins"))
+                    if isinstance(display, dict):
+                        display = {**display, "component": "histogram", "channels": hist_channels, "table": table}
                 record.update(
                     datasets=datasets,
                     queries=queries,
@@ -501,10 +536,34 @@ def run_job(record, old, db, preview_url, save, retry_view=None, saved_plan=None
                 if attempt == 2:
                     raise
                 task.update(previous_attempt=action, error=str(exc))
-    layout = network_layout(plan)
+
+    def publish_component(binding):
+        spec = info_views.bind_view(binding, record["datasets"], record["columns"], component)
+        if spec["component"] == "histogram":
+            info_views.check_bins(spec, record["datasets"], plan.get("histogram_bins"))
+        rows = record["datasets"][spec["table"]]
+        check = None
+        if rows:
+            check = ({"action": "metric", "table": spec["table"], "column": spec["channels"]["value"]}
+                     if spec["component"] == "metric" else {"action": "select_rows", "table": spec["table"]})
+        source = info_views.render_source(spec)
+        log("Host", "preview", preview_view(source, record["datasets"], preview_url, check, spec["component"]))
+        record.update(source=source, title=spec["title"], summary="", display=spec)
+        if check:
+            record["interaction_check"] = check
+        record.pop("unpublished_view", None)
+
+    if component and isinstance(display, dict):
+        try:
+            publish_component(display)
+            return
+        except ValueError as exc:
+            log("View agent", "validate_view", str(exc))
+    layout = component or network_layout(plan)
     terms = plan.get("docs_query", view_task)
-    docs = library_search(("hierarchical edge bundling " if layout == "hierarchical_bundle" else "") + terms)
-    log("View agent", "search_docs", ", ".join(d["library"] for d in docs[:4]))
+    docs = [] if component else library_search(("hierarchical edge bundling " if layout == "hierarchical_bundle" else "") + terms)
+    if not component:
+        log("View agent", "search_docs", ", ".join(d["library"] for d in docs[:4]))
     view = {
         **ctx,
         "task": view_task,
@@ -515,13 +574,25 @@ def run_job(record, old, db, preview_url, save, retry_view=None, saved_plan=None
         "installed_library_apis": docs,
     }
     view_prompt = VIEW
-    if layout != "other":
+    if component:
+        view_prompt = info_views.GUIDE
+        view["requested_component"] = component
+        if isinstance(display, dict):
+            view.update(previous_attempt=display, error=record["events"][-1]["outcome"])
+    elif layout == "other":
+        view_prompt += "\nFor a plain numeric answer or a standard chart that fits, you can instead return a component binding. " + info_views.GUIDE
+    else:
         view_prompt += "\n" + EDGE_GUIDE
         if layout == "hierarchical_bundle":
             view_prompt += "\n" + BUNDLE_GUIDE
     if retry_view is not None:
+        previous_draft = retry_view.get("unpublished_view") or {}
+        if layout == "other" and previous_draft.get("source") in record["queries"].values():
+            view_prompt = ("Choose a display for the user's question using the existing rows. "
+                           "For a single requested number return a metric binding. " + info_views.GUIDE
+                           + "\nOnly for a custom visualization, use the following code contract. " + VIEW)
         view["previous_chart_error"] = retry_view.get("error") or "No chart was published."
-        view["repair_task"] = "For a failed single-row interaction, replace old click handlers and their readout with selectRows(panel, spec). Attach each interactive mark to its datum. Return interaction_check with action select_rows. Keep the requested layout and data."
+        view["repair_task"] = "Keep the requested result and the saved data. A plain numeric answer can use a metric binding. SQL belongs in the query step. For a custom interactive view return a JavaScript render function."
         if retry_view.get("unpublished_view"):
             view["previous_attempt"] = retry_view["unpublished_view"]
     view_attempts = 1 if retry_view is not None else 3
@@ -537,6 +608,10 @@ def run_job(record, old, db, preview_url, save, retry_view=None, saved_plan=None
                 if attempt:
                     log("View agent", "retry", "Revising the chart using the saved rows and preview feedback.")
                 draft = call("View agent", view_prompt, view)
+            if component or (layout == "other" and "component" in draft):
+                publish_component(draft)
+                accept()
+                return
             if not all(
                 isinstance(draft.get(k), str) and draft[k].strip()
                 for k in ("title", "summary")
@@ -545,6 +620,8 @@ def run_job(record, old, db, preview_url, save, retry_view=None, saved_plan=None
             code = draft["source"]
             if not isinstance(code, str) or not 20 < len(code) < 65000:
                 raise ValueError("Expected a bounded JavaScript render function.")
+            if code.strip() in record["queries"].values():
+                raise ValueError("The view source contains SQL. Return a display binding or a JavaScript render function.")
             check = None
             if any(record["datasets"].values()):
                 check = draft.get("interaction_check")

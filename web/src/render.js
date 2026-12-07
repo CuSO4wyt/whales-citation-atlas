@@ -38,7 +38,7 @@ export function mountView(container, source, datasets, onPaint) {
     } else if (e.data?.type === "atlas-paint") {
       if (e.data.ok && Number.isFinite(e.data.height))
         frame.style.height =
-          Math.max(360, Math.min(e.data.height + 10, 900)) + "px";
+          Math.max(e.data.compact ? 48 : 360, Math.min(e.data.height + 10, 900)) + "px";
       onPaint(e.data);
     }
   };

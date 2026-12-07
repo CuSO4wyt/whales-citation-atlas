@@ -182,6 +182,40 @@ class CompletionCacheTests(unittest.TestCase):
             agents.run_job(retry, None, self.db, "fixture", lambda _: None, retry_view=fresh)
         self.assertEqual(self.api.call_count, 1)
 
+    def test_count_is_displayed_without_a_chart_generation_call(self):
+        self.replies["Coordinator"] = {**PLAN, "view_layout": "metric"}
+        self.replies["Analyst"] = {**QUERY, "display": {"component": "metric", "table": "counts",
+            "title": "Papers in the collection", "channels": {"value": "n"}, "labels": {"n": "Papers"}}}
+        result = self.run_question()
+        self.assertEqual(result["interaction_check"], {"action": "metric", "table": "counts", "column": "n"})
+        self.assertEqual(result["usage"]["api_calls"], 2)
+        self.assertIn("infoGraphic", result["source"])
+
+    def test_chart_binding_repair_reuses_sql_rows(self):
+        self.replies["Coordinator"] = {**PLAN, "view_layout": "metric"}
+        good = {"component": "metric", "table": "counts", "title": "Papers",
+                "channels": {"value": "n"}, "labels": {"n": "Count"}}
+        self.replies["Analyst"] = {**QUERY, "display": {**good, "channels": {"value": "missing"}}}
+        self.replies["View agent"] = good
+        with patch.object(data, "execute", wraps=data.execute) as execute:
+            result = self.run_question()
+        self.assertEqual(execute.call_count, 1)
+        self.assertEqual(result["display"], good)
+        self.assertEqual(result["usage"]["api_calls"], 3)
+
+    def test_histogram_fixes_inclusive_bounds_in_sql_before_drawing(self):
+        self.replies["Coordinator"] = {**PLAN, "view_layout": "histogram", "histogram_bins": {"start": 0, "width": 2}}
+        binding = {"component": "histogram", "table": "bins", "title": "Frequency",
+                   "channels": {"lower": "bin_start", "upper": "bin_end", "value": "frequency"},
+                   "labels": {"bin_start": "From", "bin_end": "To (exclusive)", "frequency": "Count"}}
+        self.replies["Analyst"] = [
+            {"queries": {"bins": "SELECT 0 AS bin_start, 1 AS bin_end, 4 AS frequency"}},
+            {"queries": {"bins": "SELECT 0 AS bin_start, 2 AS bin_end, 4 AS frequency"}, "display": binding}]
+        result = self.run_question()
+        self.assertEqual([c["role"] for c in result["usage"]["calls"]], ["Coordinator", "Analyst", "Analyst"])
+        self.assertEqual(result["datasets"]["bins"][0]["bin_end"], 2)
+        self.assertEqual(result["display"], binding)
+
     def test_key_identity_and_concurrent_publication(self):
         fields = dict(
             folder=self.folder, provider="api", base_url="https://one.invalid/v1",
