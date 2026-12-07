@@ -78,9 +78,24 @@ def worker():
         conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 256_000)
         conn.setlimit(sqlite3.SQLITE_LIMIT_COLUMN, 80)
 
-        def authorize(action, first, second, *_):
+        physical_names = {
+            name.casefold()
+            for (name,) in conn.execute("SELECT name FROM main.sqlite_schema")
+        }
+
+        def authorize(action, first, second, database, context):
             ok = action in (sqlite3.SQLITE_SELECT, sqlite3.SQLITE_RECURSIVE)
-            ok |= action == sqlite3.SQLITE_READ and first in SCHEMAS
+            # For COUNT(*) on a materialized CTE, SQLite reports a columnless
+            # read on the temporary relation with no backing database name.
+            # Its underlying base-table reads are authorized independently.
+            cte_count = (
+                action == sqlite3.SQLITE_READ
+                and database is None
+                and second == ""
+                and first.casefold() not in physical_names
+                and not first.casefold().startswith(("sqlite_", "pragma_"))
+            )
+            ok |= action == sqlite3.SQLITE_READ and (first in SCHEMAS or cte_count)
             ok |= action == sqlite3.SQLITE_FUNCTION and second not in (
                 "load_extension",
                 "readfile",

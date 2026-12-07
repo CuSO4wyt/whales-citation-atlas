@@ -48,6 +48,17 @@ class HarnessTests(unittest.TestCase):
             refs = json.loads((data.DATA / "seed_references.json").read_text())
             for edge in stored:
                 self.assertIn(edge["cited_id"], refs[edge["citing_id"]])
+            unique_endpoints = {
+                edge[col] for edge in stored for col in ("citing_id", "cited_id")
+            }
+            counted = data.execute(
+                db,
+                "WITH nodes AS (SELECT citing_id FROM citations UNION "
+                "SELECT cited_id FROM citations) SELECT count(*) AS n FROM nodes",
+            )
+            self.assertEqual(counted["rows"], [{"n": len(unique_endpoints)}])
+            with self.assertRaises(ValueError):
+                data.execute(db, "SELECT count(*) FROM sqlite_master")
             with self.assertRaises(ValueError):
                 data.execute(db, "DELETE FROM works")
             with self.assertRaises(ValueError):
