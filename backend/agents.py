@@ -85,7 +85,7 @@ def ask(role, prompt, payload, timeout):
             names = ", ".join(envelope.get("modelUsage", {})) or model
             return decode(envelope["result"]), names
         if provider() != "codex":
-            raise ValueError("ATLAS_PROVIDER must be codex or claude.")
+            raise RuntimeError("ATLAS_PROVIDER must be codex or claude.")
         output = Path(scratch) / "reply.json"
         args = [
             "codex",
@@ -183,9 +183,30 @@ def library_search(words):
     ]
 
 
-COORD = """Delegate this request. Return {"data":"query" or "reuse","analysis_task":"...", "view_task":"...", "docs_query":"space-separated API/library/visual terms"}. Reuse only if the latest successful result already has all needed rows, columns and sample. Adapt to the user's question. Preserve selected rows and edge direction for a pure change of layout. Respect prior scope. Scope counts to seed papers unless context is requested. Produce no invented findings."""
+COORD = """Delegate this request. Set data to the single word query or reuse. SQL is the analyst's job. The exact output keys are {"data":"query","analysis_task":"describe the computation", "view_task":"describe the visual task", "docs_query":"API search terms"}. Reuse only if the latest successful result already has all needed rows, columns and sample. Adapt to the user's question. Preserve selected rows and edge direction for a pure change of layout. Respect prior scope. Scope counts to seed papers unless context is requested. Produce no invented findings."""
 ANALYST = """You can request catalog or query. Catalog is already provided. Return {"queries":{"descriptive_name":"one SQLite SELECT or WITH ... SELECT per result",...}}. The host executes them and returns errors for repair. Compute in SQL, use clear aliases, provide all columns and keys needed for the requested view. Include labels/meaning useful to readers. For relations include stable endpoint IDs and relevant node labels/categories. Do not invent data. Include every relevant row within limits; if subsetting explain your selection in 'scope'. Also return {"scope":"short description of the actual selected data"} within the same object."""
 VIEW = """Create an original interactive view for this specific request. Return {"title":"short descriptive title","summary":"one or two short sentences grounded in the supplied results and actual scope","source":"function render(root, datasets, {d3, Plot}) { ... }"}. The supplied previews are abbreviated but datasets[name] contains ALL rows. Use installed D3 7.9 and/or Observable Plot 0.6.17. Only access the host root, datasets, d3, Plot and browser DOM. Use no network, imports, eval or external dependencies. Use a responsive width, readable labels and adequate bottom and side margins; aim for 420px high or less; the container is white. Treat titles as text. Make at least one meaningful, discoverable pointer or keyboard interaction. Titles and explanatory captions live outside the view, so avoid duplicate headings. Visual encodings should answer the question. Keep layout and handlers bounded and clean up any simulation. Numeric fields are JSON numbers. For a change request reuse the previous view where helpful. If table contains zero rows render a visible empty-state explanation. Never emulate a chart using a screenshot. Keep code concise. If there are many labels, show a short label or legend by default and full text on interaction."""
+
+
+def plan_request(call, log, context):
+    payload = dict(context)
+    for attempt in range(2):
+        plan = None
+        try:
+            plan = call("Coordinator", COORD, payload)
+            if plan.get("data") not in ("query", "reuse"):
+                raise ValueError("The data field must contain exactly query or reuse.")
+            if plan["data"] == "reuse" and not context.get("previous"):
+                raise ValueError("No prior result is available. Choose query.")
+            for key in ("analysis_task", "view_task", "docs_query"):
+                if not isinstance(plan.get(key), str) or not plan[key].strip():
+                    raise ValueError(f"Provide a nonempty text field named {key}.")
+            return plan
+        except ValueError as error:
+            log("Coordinator", "validate_plan", str(error))
+            if attempt:
+                raise
+            payload.update(previous_attempt=plan, error=str(error))
 
 
 def run_job(record, old, db, preview_url, save):
@@ -242,10 +263,8 @@ def run_job(record, old, db, preview_url, save):
         "previous": previous,
         "catalog": data.catalog(),
     }
-    plan = call("Coordinator", COORD, ctx)
+    plan = plan_request(call, log, ctx)
     record["delegation"] = plan
-    if plan.get("data") not in ("query", "reuse"):
-        raise ValueError("Coordinator did not choose a valid data action.")
     view_task = str(plan["view_task"])
     if plan["data"] == "reuse" and old:
         for k in ("datasets", "queries", "columns", "scope", "data_run_id"):
@@ -259,8 +278,9 @@ def run_job(record, old, db, preview_url, save):
         )
         task = {**ctx, "task": plan["analysis_task"], "view_needs": view_task}
         for attempt in range(3):
-            action = call("Analyst", ANALYST, task)
+            action = None
             try:
+                action = call("Analyst", ANALYST, task)
                 queries = action["queries"]
                 if not isinstance(queries, dict) or not 1 <= len(queries) <= 5:
                     raise ValueError("Return one to five named SQL queries.")
@@ -295,8 +315,14 @@ def run_job(record, old, db, preview_url, save):
         "installed_library_apis": docs,
     }
     for attempt in range(3):
-        draft = call("View agent", VIEW, view)
+        draft = None
         try:
+            draft = call("View agent", VIEW, view)
+            if not all(
+                isinstance(draft.get(k), str) and draft[k].strip()
+                for k in ("title", "summary")
+            ):
+                raise ValueError("Supply a nonempty title and summary for the view.")
             code = draft["source"]
             if not isinstance(code, str) or not 20 < len(code) < 65000:
                 raise ValueError("Expected a bounded JavaScript render function.")
@@ -327,7 +353,7 @@ def run_job(record, old, db, preview_url, save):
             record.update(source=code, title=draft["title"], summary=draft["summary"])
             return
         except (KeyError, ValueError, subprocess.TimeoutExpired) as exc:
-            log("View agent", "preview", str(exc))
+            log("View agent", "validate_view" if draft is None else "preview", str(exc))
             if attempt == 2:
                 raise
             view.update(previous_attempt=draft, error=str(exc))

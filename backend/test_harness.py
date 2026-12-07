@@ -9,11 +9,29 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.request import Request, urlopen
 
-from . import data
+from . import agents, data
 from .server import Handler, Store
 
 
 class HarnessTests(unittest.TestCase):
+    def test_coordinator_repairs_invalid_json_or_action(self):
+        good = '{"data":"query","analysis_task":"count rows","view_task":"compare totals","docs_query":"bar"}'
+        for broken in ('{"data":"SELECT count(*) FROM works"}', '{"data":'):
+            replies = iter([broken, good])
+            prompts, events = [], []
+
+            def call(role, instructions, payload):
+                prompts.append(dict(payload))
+                return agents.decode(next(replies))
+
+            plan = agents.plan_request(
+                call, lambda *args: events.append(args), {"previous": {}}
+            )
+            self.assertEqual(plan["data"], "query")
+            self.assertEqual(len(prompts), 2)
+            self.assertTrue(prompts[1]["error"])
+            self.assertEqual(events[0][:2], ("Coordinator", "validate_plan"))
+
     def test_observed_counts_and_edges(self):
         with tempfile.TemporaryDirectory() as d:
             db = data.prepare(Path(d))
