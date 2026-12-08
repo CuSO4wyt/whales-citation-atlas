@@ -1,12 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1256" height="440" viewBox="0 0 1256 440" role="img" aria-labelledby="title desc"><title id="title">Citation Atlas: interactive visualization from a question</title><desc id="desc">The coordinator decides whether to run SQL or reuse earlier results. Standard components bind fields, or a view agent writes custom code and revises it after browser checks. A directed chord view shows the selected query row: 275 citations from InfoVis to VAST.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1256" height="487" viewBox="0 0 1256 487" role="img" aria-labelledby="title desc"><title id="title">Citation Atlas: interactive visualization from a question</title><desc id="desc">The coordinator decides whether to run SQL or reuse earlier results. Standard components bind fields, or a view agent writes custom code and revises it after browser checks. A directed chord view shows the selected query row: 275 citations from InfoVis to VAST.</desc>
 <defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="#575967"/></marker></defs>
 <g font-family="Arial, Helvetica, sans-serif" fill="#292933">
-<rect x="0" y="0" width="1256" height="440" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="0" y="0" width="1256" height="487" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
 <text x="22" y="39" font-size="31" font-weight="700" fill="#292933" text-anchor="start">Citation Atlas</text>
 <path d="M248 15V43" fill="none" stroke="#B8B7C2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="268" y="37" font-size="22" font-weight="400" fill="#515563" text-anchor="start">How do citations flow between the three VIS tracks?</text>
 <text x="1236" y="36" font-size="17" font-weight="400" fill="#515563" text-anchor="end">IEEE VIS · 2013–2020</text>
-<g transform="translate(0,-44)">
+<circle cx="33" cy="82" r="12" fill="#FFFFFF" stroke="#575967" stroke-width="1.8"/>
+<text x="33" y="88" font-size="16" font-weight="700" fill="#292933" text-anchor="middle">A</text>
+<text x="55" y="89" font-size="22" font-weight="700" fill="#292933" text-anchor="start">Plan and retrieve</text>
+<circle cx="450" cy="82" r="12" fill="#FFFFFF" stroke="#575967" stroke-width="1.8"/>
+<text x="450" y="88" font-size="16" font-weight="700" fill="#292933" text-anchor="middle">B</text>
+<text x="472" y="89" font-size="22" font-weight="700" fill="#292933" text-anchor="start">Generate and test</text>
+<circle cx="892" cy="82" r="12" fill="#FFFFFF" stroke="#575967" stroke-width="1.8"/>
+<text x="892" y="88" font-size="16" font-weight="700" fill="#292933" text-anchor="middle">C</text>
+<text x="914" y="89" font-size="22" font-weight="700" fill="#292933" text-anchor="start">Inspect a citation flow</text>
 <rect x="18" y="106" width="397" height="305" rx="9" fill="#EEECFB" stroke="none" stroke-width="1"/>
 <rect x="436" y="106" width="421" height="305" rx="9" fill="#EEECFB" stroke="none" stroke-width="1"/>
 <rect x="878" y="106" width="360" height="305" rx="9" fill="#E8F2D3" stroke="none" stroke-width="1"/>
@@ -25,36 +33,40 @@
 <rect x="41" y="122" width="352" height="29" rx="5" fill="#FBDF7D" stroke="none" stroke-width="1"/>
 <rect x="41" y="146" width="352" height="5" rx="0" fill="#FBDF7D" stroke="none" stroke-width="1"/>
 <text x="53" y="143" font-size="18" font-weight="700" fill="#292933" text-anchor="start">Coordinator</text>
-<text x="53" y="174" font-size="17" font-weight="400" fill="#515563" text-anchor="start">Select data and chart type</text>
+<text x="53" y="174" font-size="17" font-weight="400" fill="#515563" text-anchor="start">Choose the data step and chart type.</text>
 <rect x="41" y="220" width="170" height="65" rx="5" fill="#FFFFFF" stroke="none" stroke-width="1"/>
 <rect x="41" y="220" width="170" height="29" rx="5" fill="#FBDF7D" stroke="none" stroke-width="1"/>
 <rect x="41" y="244" width="170" height="5" rx="0" fill="#FBDF7D" stroke="none" stroke-width="1"/>
 <text x="53" y="241" font-size="18" font-weight="700" fill="#292933" text-anchor="start">Analysis agent</text>
-<text x="53" y="272" font-size="17" font-weight="400" fill="#515563" text-anchor="start">Run read-only SQL</text>
-<rect x="225" y="220" width="168" height="65" rx="5" fill="#F2F2F5" stroke="none" stroke-width="1"/>
-<text x="309.0" y="258.5" font-size="18" font-weight="700" fill="#292933" text-anchor="middle">Reuse prior rows</text>
+<text x="53" y="272" font-size="17" font-weight="400" fill="#515563" text-anchor="start">Run read-only SQL.</text>
+<rect x="225" y="220" width="168" height="65" rx="5" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="225" y="220" width="168" height="29" rx="5" fill="#F2F2F5" stroke="none" stroke-width="1"/>
+<rect x="225" y="244" width="168" height="5" rx="0" fill="#F2F2F5" stroke="none" stroke-width="1"/>
+<text x="237" y="241" font-size="18" font-weight="700" fill="#292933" text-anchor="start">Earlier result</text>
+<text x="237" y="272" font-size="17" font-weight="400" fill="#515563" text-anchor="start">Reuse saved rows.</text>
 <rect x="41" y="325" width="352" height="68" rx="5" fill="#FFFFFF" stroke="#D5CEF6" stroke-width="1.4"/>
 <rect x="54" y="338" width="19" height="15" rx="2" fill="none" stroke="#655BC1" stroke-width="1.6"/>
 <path d="M54 343h19 M61 343v10" fill="none" stroke="#655BC1" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="83" y="352" font-size="18" font-weight="700" fill="#292933" text-anchor="start">Query result</text>
-<text x="54" y="378" font-size="17" font-weight="400" fill="#515563" text-anchor="start">Citation counts for 9 ordered track pairs</text>
+<text x="54" y="378" font-size="17" font-weight="400" fill="#515563" text-anchor="start">9 track pairs with direction and count</text>
 <rect x="460" y="123" width="323" height="70" rx="5" fill="#FFFFFF" stroke="none" stroke-width="1"/>
 <rect x="460" y="123" width="323" height="29" rx="5" fill="#D5CEF6" stroke="none" stroke-width="1"/>
 <rect x="460" y="147" width="323" height="5" rx="0" fill="#D5CEF6" stroke="none" stroke-width="1"/>
 <text x="472" y="144" font-size="18" font-weight="700" fill="#292933" text-anchor="start">Built-in chart</text>
-<text x="472" y="175" font-size="17" font-weight="400" fill="#515563" text-anchor="start">Bind query fields to chart elements</text>
+<text x="472" y="175" font-size="17" font-weight="400" fill="#515563" text-anchor="start">Bind result fields to a component.</text>
 <rect x="460" y="215" width="323" height="76" rx="5" fill="#FFFFFF" stroke="none" stroke-width="1"/>
 <rect x="460" y="215" width="323" height="29" rx="5" fill="#FBDF7D" stroke="none" stroke-width="1"/>
 <rect x="460" y="239" width="323" height="5" rx="0" fill="#FBDF7D" stroke="none" stroke-width="1"/>
 <text x="472" y="236" font-size="18" font-weight="700" fill="#292933" text-anchor="start">View agent</text>
-<text x="472" y="267" font-size="17" font-weight="400" fill="#515563" text-anchor="start">Find D3 or Plot APIs and write code</text>
+<text x="472" y="267" font-size="17" font-weight="400" fill="#515563" text-anchor="start">Find D3 or Plot functions and write code.</text>
 <rect x="460" y="325" width="373" height="68" rx="5" fill="#FFFFFF" stroke="#D5CEF6" stroke-width="1.4"/>
 <text x="473" y="351" font-size="18" font-weight="700" fill="#292933" text-anchor="start">Browser preview</text>
-<text x="473" y="377" font-size="17" font-weight="400" fill="#515563" text-anchor="start">Check selections against query rows</text>
+<text x="473" y="377" font-size="17" font-weight="400" fill="#515563" text-anchor="start">Check displayed values against query rows.</text>
 <path d="M497 325 V293" fill="none" stroke="#575967" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)" stroke-dasharray="3 4"/>
 <text x="508" y="314" font-size="15" font-weight="400" fill="#515563" text-anchor="start">Revise on failure</text>
 <rect x="897" y="122" width="322" height="270" rx="6" fill="#FFFFFF" stroke="none" stroke-width="1"/>
-<g transform="translate(1059,236)">
+<text x="911" y="146" font-size="18" font-weight="700" fill="#292933" text-anchor="start">Directed citations by track</text>
+<g transform="translate(1059,243)">
 <path d="M0.5004964756532795,-76.99837338072707A77,77,0,0,1,58.0662547802009,-50.56985323095961Q0,0,71.97525691295807,1.8874300817990344L69.33060385887167,33.50025923129863L46.20640891149918,55.21745897361928Q0,0,0.5004964756532795,-76.99837338072707Z" fill="#655BC1" fill-opacity="0.18" stroke="white" stroke-width=".6"/>
 <path d="M67.84111269521877,-36.42229301231084A77,77,0,0,1,69.00557826733173,-34.16475037214755Q0,0,13.64274073777487,70.69565492420209L13.341090629668939,75.83544884030792L11.3034370678557,71.10718888026038Q0,0,67.84111269521877,-36.42229301231084Z" fill="#655BC1" fill-opacity="0.18" stroke="white" stroke-width=".6"/>
 <path d="M18.394703467762742,74.77054824149063A77,77,0,0,1,15.571758734860229,75.40902021577594Q0,0,64.93453398517843,-31.104763238573394L70.0567841067202,-31.953826071761686L66.05761075959595,-28.642486985834765Q0,0,18.394703467762742,74.77054824149063Z" fill="#99AFBE" fill-opacity="0.18" stroke="white" stroke-width=".6"/>
@@ -68,15 +80,14 @@
 <path d="M50.433,72.115A88,88,0,0,1,-17.74,86.193L-16.127,78.358A80,80,0,0,0,45.848,65.559Z" fill="#99AFBE"/>
 <path d="M-24.572,84.5A88,88,0,0,1,-7.032,-87.719L-6.393,-79.744A80,80,0,0,0,-22.338,76.818Z" fill="#8AA894"/>
 </g>
-<text x="1150" y="211" font-size="16" font-weight="700" fill="#655BC1" text-anchor="start">InfoVis</text>
-<text x="961" y="234" font-size="16" font-weight="700" fill="#515563" text-anchor="end">VAST</text>
-<text x="1083" y="343" font-size="16" font-weight="700" fill="#515563" text-anchor="middle">SciVis</text>
+<text x="1150" y="218" font-size="16" font-weight="700" fill="#655BC1" text-anchor="start">InfoVis</text>
+<text x="961" y="241" font-size="16" font-weight="700" fill="#515563" text-anchor="end">VAST</text>
+<text x="1083" y="350" font-size="16" font-weight="700" fill="#515563" text-anchor="middle">SciVis</text>
 <rect x="905" y="357" width="307" height="29" rx="4" fill="#EEECFB" stroke="none" stroke-width="1"/>
 <circle cx="919" cy="371" r="4.5" fill="#655BC1" stroke="none" stroke-width="1"/>
 <text x="932" y="377" font-size="17" font-weight="700" fill="#292933" text-anchor="start">InfoVis → VAST</text>
 <text x="1200" y="377" font-size="17" font-weight="700" fill="#655BC1" text-anchor="end">275 citations</text>
 <path d="M1095 393 V447 H9 V154 H40" fill="none" stroke="#575967" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)" stroke-dasharray="4 5"/>
-<rect x="567" y="431" width="170" height="29" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
-<text x="652" y="452" font-size="18" font-weight="400" fill="#515563" text-anchor="middle">Follow-up question</text>
-</g>
+<rect x="403" y="428" width="498" height="36" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<text x="652" y="452" font-size="18" font-weight="400" fill="#515563" text-anchor="middle">A follow-up can reuse these rows or request new ones.</text>
 </g></svg>
