@@ -41,6 +41,8 @@ For a single number, Atlas displays the queried value directly. Shared displays 
 
 ![How a question becomes a verifiable view](design/architecture.png)
 
+*Figure 1. Citation Atlas retrieves or reuses data, generates a view, and checks selections against the query results. In the 2013–2020 IEEE VIS collection, the selected ribbon represents 275 citations from InfoVis papers to VAST papers.*
+
 The production roles use the same tools for new questions. The example SQL and chart code are published run outputs, accessible through the same interface.
 
 ## Data and dependencies
