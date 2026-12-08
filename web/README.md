@@ -1,6 +1,6 @@
 # Atlas web workspace
 
-From the repository root, run `npm ci --prefix web && npm run build --prefix web`, then `python3 -m backend.server`. Visit http://127.0.0.1:8765. For frontend development with hot reload, keep the backend running and use `npm run dev --prefix web`.
+From the repository root, run `make start`. Visit http://127.0.0.1:8765. For frontend development with hot reload, keep the backend running and use `npm run dev --prefix web`.
 
 A question starts a versioned run. The history shows each attempt, including failed ones. A follow-up uses the latest successful run in that session. The Chart, Data, Query and Source tabs use artifacts from the selected run. Open Run activity to inspect the recorded tool calls.
 

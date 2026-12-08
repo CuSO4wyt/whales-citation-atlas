@@ -4,6 +4,7 @@ import json
 import os
 import tempfile
 import unittest
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
@@ -40,7 +41,7 @@ class CompletionCacheTests(unittest.TestCase):
         self.preview = self.enterContext(patch.object(agents, "preview_view", return_value="Rendered"))
 
     def run_question(self, old=None, question="How many papers?"):
-        record = {"run_id": "new-id", "question": question, "events": [], "dataset_version": "snapshot"}
+        record = {"run_id": uuid.uuid4().hex, "question": question, "events": [], "dataset_version": "snapshot"}
         agents.run_job(record, old, self.db, "fixture", lambda row: None)
         return record
 
@@ -230,7 +231,7 @@ class CompletionCacheTests(unittest.TestCase):
         self.assertEqual(result["usage"]["api_calls"], 3)
 
     def test_histogram_fixes_inclusive_bounds_in_sql_before_drawing(self):
-        self.replies["Coordinator"] = {**PLAN, "view_layout": "histogram", "histogram_bins": {"start": 0, "width": 2}}
+        self.replies["Coordinator"] = {**PLAN, "view_layout": "histogram", "readout": {"table": "bins", "columns": ["bin_start", "bin_end", "frequency"]}, "histogram_bins": {"start": 0, "width": 2}}
         binding = {"component": "histogram", "table": "bins", "title": "Frequency",
                    "channels": {"lower": "bin_start", "upper": "bin_end", "value": "frequency"},
                    "labels": {"bin_start": "From", "bin_end": "To (exclusive)", "frequency": "Count"}}
@@ -241,6 +242,32 @@ class CompletionCacheTests(unittest.TestCase):
         self.assertEqual([c["role"] for c in result["usage"]["calls"]], ["Coordinator", "Analyst", "Analyst"])
         self.assertEqual(result["datasets"]["bins"][0]["bin_end"], 2)
         self.assertEqual(result["display"], binding)
+
+    def test_single_table_alias_with_all_requested_columns_needs_no_model_repair(self):
+        self.replies["Coordinator"] = {**PLAN, "view_layout": "ranking",
+            "readout": {"table": "by_year", "columns": ["year", "n"]}}
+        self.replies["Analyst"] = {"queries": {"annual": "SELECT year, count(*) AS n FROM works GROUP BY year"},
+            "display": {"component": "ranking", "title": "Annual count", "table": "annual",
+                        "channels": {"category": "year", "value": "n"}, "labels": {"year": "Year", "n": "Papers"}}}
+        result = self.run_question()
+        self.assertEqual(result["usage"]["api_calls"], 2)
+        self.assertEqual(set(result["queries"]), {"by_year"})
+        self.assertEqual(result["display"]["table"], "by_year")
+
+    def test_standard_chart_checks_requested_detail_fields_and_repairs_only_the_binding(self):
+        readout = {"table": "years", "columns": ["year", "vast", "total"]}
+        self.replies["Coordinator"] = {**PLAN, "view_layout": "ranking", "readout": readout}
+        binding = {"component": "ranking", "table": "years", "title": "VAST by year",
+                   "channels": {"category": "year", "value": "vast"}, "labels": {"year": "Year", "vast": "VAST papers"}}
+        self.replies["Analyst"] = {"queries": {"years": "SELECT year, SUM(track='VAST') AS vast, COUNT(*) AS total FROM works GROUP BY year"},
+                                   "display": binding}
+        self.replies["View agent"] = {**binding, "labels": {**binding["labels"], "total": "All VIS papers"}}
+        with patch.object(data, "execute", wraps=data.execute) as execute:
+            result = self.run_question()
+        self.assertEqual(execute.call_count, 1)
+        self.assertEqual(result["display"]["labels"]["total"], "All VIS papers")
+        self.assertEqual(self.preview.call_args.kwargs["readout"], readout)
+        self.assertTrue(any("total" in e["outcome"] for e in result["events"] if e["tool"] == "validate_view"))
 
     def test_key_identity_and_concurrent_publication(self):
         fields = dict(

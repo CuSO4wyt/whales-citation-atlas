@@ -1,3 +1,4 @@
+import "./build-d3-index.mjs";
 import { build } from "esbuild";
 import {
   copyFile,

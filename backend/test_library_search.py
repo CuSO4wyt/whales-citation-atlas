@@ -29,6 +29,15 @@ class LibrarySearchTests(unittest.TestCase):
             self.assertLessEqual(expected, {hit["API"] for hit in hits[:2]})
             self.assertEqual(hits[0]["API"], next(t for t in terms.split() if t.startswith("d3.")))
 
+    def test_factory_methods_resolve_to_their_actual_overloads(self):
+        for query, expected in [("d3.forceLink(links).id", "d3.forceLink(...).id"),
+                                ("d3.forceSimulation().force", "d3.forceSimulation(...).force"),
+                                ("d3.scaleLinear(...).domain", "d3.scaleLinear(...).domain")]:
+            with self.subTest(query=query):
+                hit = agents.library_search(query)[0]
+                self.assertEqual(hit["API"], expected)
+                self.assertIn(expected.split(".")[-1] + "(", hit["excerpt"])
+
     def test_plot_returns_a_usage_example_and_drops_unrelated_results(self):
         hits = agents.library_search("Plot.barY vertical bar chart")
         self.assertEqual(hits[0]["API"], "Plot.barY")

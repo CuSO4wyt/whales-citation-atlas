@@ -10,14 +10,16 @@
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
-    "react": "19.2.0",
-    "react-dom": "19.2.0",
+    "@observablehq/plot": "0.6.17",
     "d3": "7.9.0",
-    "@observablehq/plot": "0.6.17"
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
   },
   "devDependencies": {
-    "vite": "6.1.6",
+    "@types/d3": "7.4.3",
     "esbuild": "0.25.12",
-    "playwright-core": "1.55.0"
+    "playwright-core": "1.55.0",
+    "typescript": "5.9.3",
+    "vite": "6.1.6"
   }
 }

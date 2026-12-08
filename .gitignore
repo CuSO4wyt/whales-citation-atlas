@@ -7,3 +7,6 @@ web/dist/
 web/public/library-runtime.js
 web/public/examples/
 .env
+
+.venv/
+web/.atlas-build/

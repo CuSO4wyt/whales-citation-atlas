@@ -1,6 +1,6 @@
 # Citation Atlas
 
-Explore 1,003 IEEE VIS papers and 3,942 citations across InfoVis, SciVis and VAST. Ask a question in ordinary language, inspect the SQL and rows behind the answer, and revise the visualization in the same conversation. A coordinator plans the work, an analyst queries the data, and a view author handles custom graphics. Their tools execute SQL and generated D3 or Observable Plot code against the selected local collection.
+Explore 1,003 IEEE VIS papers and 3,942 citations across InfoVis, SciVis and VAST. Ask a question in ordinary language, inspect the SQL and rows behind the answer, and revise the visualization in the same conversation. A LangGraph workflow coordinates three model roles. A coordinator plans the work, an analyst queries the data, and a view author handles custom graphics. Their tools execute SQL and generated D3 or Observable Plot code against the selected local collection.
 
 [Narrated walkthrough](demo/walkthrough.mp4) · [System design (PDF)](design/architecture.pdf) · [Recorded runs](examples/runs/) · [Data provenance](data/README.md)
 
@@ -36,8 +36,8 @@ For a single number, Atlas displays the queried value directly. Shared displays 
 
 1. The coordinator reads the question, database catalog and previous successful result. It decides whether the follow-up needs new rows.
 2. The analyst writes SQL. A separate, read-only SQLite worker enforces query and output limits. The result keeps its named data tables and executed queries.
-3. For standard components the analyst supplies field bindings for the host to verify and render. For custom graphics the coordinator specifies what the reader should see on selection. The view agent inspects the returned fields and values, searches installed library APIs, and writes the layout. A browser tries the interactions at desktop and phone widths and checks the readout against the planned fields and actual SQL rows. The view agent can repair just the failing lines and preview the result again using the same data.
-4. The workspace exposes Chart, Data, Query and Source for that version. Run activity shows who called each tool. A later question can reuse a result or calculate a new one. A temporary model-service failure gets one automatic retry of that step. If the analysis stops before returning rows, **Retry analysis** resumes from the saved plan when available. If drawing fails after the query succeeds, open the failed run to inspect its Data or Query. **Retry chart** redraws those rows with at most one new model call.
+3. For standard components the analyst supplies field bindings for the host to verify and render. A shared Pydantic contract specifies which SQL fields must appear when the reader selects a record, in both standard and custom views. The view agent inspects the returned fields and values, searches installed library APIs, and writes the layout. A browser tries the interactions at desktop and phone widths and checks the readout against the planned fields and actual SQL rows. The view agent can repair just the failing lines and preview the result again using the same data.
+4. The workspace exposes Chart, Data, Query and Source for that version. Run activity shows who called each tool. A later question can reuse a result or calculate a new one. A temporary model-service failure gets one automatic retry of that step. On restart, LangGraph resumes interrupted runs from a local SQLite checkpoint. If the analysis stops before returning rows, **Retry analysis** resumes from the saved plan when available. If drawing fails after the query succeeds, open the failed run to inspect its Data or Query. **Retry chart** redraws those rows with at most one new model call.
 
 ![How a question becomes a verifiable view](design/architecture.png)
 
@@ -53,7 +53,8 @@ IEEE VIS is the default collection. It includes 361 InfoVis, 249 SciVis and 393 
 | --- | --- |
 | [VisPubData](https://www.vispubdata.org/) | VIS conference years, tracks, bylines and citations. |
 | [OpenAlex](https://openalex.org/) | Frozen CC0 bibliographic records and citation edges. |
-| Python / SQLite | Local HTTP API, persistent run files, restricted SQL worker. |
+| Python / LangGraph / SQLite | Local HTTP API, checkpointed agent workflow, restricted SQL worker. |
+| Pydantic / OpenAI Python SDK | Validate the shared selection contract and send bounded Chat Completions requests to the configured provider. |
 | [DeepSeek API](https://api-docs.deepseek.com/) or another compatible Chat Completions endpoint | Separate model calls for coordination, analysis and chart generation. |
 | [D3](https://d3js.org/) 7.9 / [Observable Plot](https://observablehq.com/plot/) 0.6.17 | Locally bundled visual encodings, layouts and interaction primitives selected by the model. |
 | [React](https://react.dev/) / [Vite](https://vite.dev/) / [Playwright](https://playwright.dev/) | Workspace, production build and preview of generated code in Chromium. |

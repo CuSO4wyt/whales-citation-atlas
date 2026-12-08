@@ -86,6 +86,14 @@ try {
     headless: true,
     executablePath: process.env.CHROME_BIN || undefined,
   });
+  const waiting = await browser.newPage();
+  const pending = {...fixture, status:"running", source:"", data_run_id:fixture.run_id};
+  await waiting.route("**/api/threads/ui-test/runs", route => route.fulfill({json:{runs:[pending]}}));
+  await waiting.route("**/api/runs/view1", route => route.fulfill({json:pending}));
+  await waiting.goto(base + "/?thread=ui-test&run=view1");
+  await waiting.getByRole("cell", {name:"B", exact:true}).waitFor();
+  assert.deepEqual(await waiting.getByRole("tab").allTextContents(), ["Data", "Query"]);
+  await waiting.close();
   for (const width of [1280, 390]) {
     history = [fixture];
     submissions.length = 0;

@@ -230,7 +230,7 @@ function Result({ record, onRetry, retryDisabled }) {
   if (!record) return null;
   const chartFailed = record.status === "failed" && Boolean(record.data_run_id) && Object.keys(record.datasets || {}).length > 0;
   const available = record.status === "succeeded" ? Object.keys(panes) : [];
-  if (record.status === "failed") {
+  if (record.status === "failed" || (isRunning(record.status) && record.data_run_id)) {
     if (Object.keys(record.datasets || {}).length) available.push("Data");
     if (Object.keys(record.queries || {}).length) available.push("Query");
   }

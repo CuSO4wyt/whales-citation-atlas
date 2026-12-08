@@ -6,11 +6,11 @@ import os
 import tempfile
 import time
 from email.utils import parsedate_to_datetime
-from http.client import HTTPException, IncompleteRead
 from pathlib import Path
-from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+
+from httpx import Client as HttpClient
+from openai import APIConnectionError, APIStatusError, OpenAI, Omit
 
 
 class TemporaryModelError(RuntimeError):
@@ -75,7 +75,7 @@ def chat_completion(provider, model, system, payload, timeout, *, role=None, usa
         "stream": False,
     }
     if provider == "deepseek":
-        url = "https://api.deepseek.com/chat/completions"
+        base = "https://api.deepseek.com"
         key = deepseek_key()
         body.update(
             response_format={"type": "json_object"},
@@ -90,36 +90,31 @@ def chat_completion(provider, model, system, payload, timeout, *, role=None, usa
             raise RuntimeError(
                 "Set ATLAS_BASE_URL to the API base URL, including its version path if required."
             )
-        url = base + "/chat/completions"
         key = os.environ.get("ATLAS_API_KEY", "").strip()
-    request = Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
-    if key:
-        request.add_unredirected_header("Authorization", "Bearer " + key)
+    # Atlas owns the per-run call budget; every resend must appear in its usage log.
+    headers = {} if key else {"Authorization": Omit()}
     try:
-        with urlopen(request, timeout=timeout) as response:
-            reply = json.load(response)
-    except HTTPError as exc:
-        exc.close()
-        if exc.code in {408, 429, 500, 502, 503, 504}:
-            reason = "The model service is rate-limiting requests." if exc.code == 429 else "The model service is temporarily unavailable."
-            raise TemporaryModelError(
-                f"{reason} (HTTP {exc.code})", retry_delay(exc.headers.get("Retry-After"))
-            ) from None
+        with OpenAI(api_key=key or "local", admin_api_key="", organization="", project="",
+                    base_url=base, timeout=timeout, max_retries=0,
+                    http_client=HttpClient(follow_redirects=False)) as client:
+            completion = client.chat.completions.create(**body, extra_headers=headers)
+            if not hasattr(completion, "model_dump"):
+                raise ValueError("The API did not return a JSON chat completion.")
+            reply = completion.model_dump()
+    except APIStatusError as exc:
+        code = exc.status_code
+        if code in {408, 429, 500, 502, 503, 504}:
+            reason = "The model service is rate-limiting requests." if code == 429 else "The model service is temporarily unavailable."
+            raise TemporaryModelError(f"{reason} (HTTP {code})", retry_delay(exc.response.headers.get("Retry-After"))) from None
         detail = {
             401: "Check the configured API key.",
             402: "Check your API account balance.",
             403: "Check the API key and model permissions.",
             404: "Check the base URL and model name.",
-        }.get(exc.code, "Check the model configuration and provider status.")
-        raise RuntimeError(f"Model API returned HTTP {exc.code}. {detail}") from None
-    except (TimeoutError, ConnectionError, IncompleteRead):
+        }.get(code, "Check the model configuration and provider status.")
+        raise RuntimeError(f"Model API returned HTTP {code}. {detail}") from None
+    except APIConnectionError:
         raise TemporaryModelError("The connection to the model API timed out or was interrupted.") from None
-    except URLError as exc:
-        if isinstance(exc.reason, (TimeoutError, ConnectionError)):
-            raise TemporaryModelError("The connection to the model API timed out or was interrupted.") from None
-        raise RuntimeError("Could not connect to the model API. Check the endpoint and connection.") from None
-    except HTTPException:
-        raise RuntimeError("Could not reach the model API within the request. Check the endpoint and connection.") from None
     if usage_hook is not None and isinstance(reply, dict) and isinstance(reply.get("usage"), dict):
         usage = reply["usage"]
         counts = {key: usage[key] for key in (

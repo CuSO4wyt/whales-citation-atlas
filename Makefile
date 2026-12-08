@@ -1,11 +1,18 @@
-PYTHON ?= python3
+PYTHON ?= $(shell command -v python3.11 || command -v python3)
+PY := .venv/bin/python
 
-.PHONY: start configure-deepseek verify
-start:
+.PHONY: start setup configure-deepseek verify
+setup: .venv/.atlas-deps
+.venv/.atlas-deps: requirements.txt
+	$(PYTHON) -m venv .venv
+	$(PY) -m pip install -r requirements.txt
+	touch $@
+start: setup
 	cd web && npm ci && npm run build
-	$(PYTHON) -m backend.server
-configure-deepseek:
-	$(PYTHON) -m backend.model_api
-verify:
-	$(PYTHON) scripts/verify_snapshot.py
-	$(PYTHON) -m unittest discover -s backend -t .
+	$(PY) -m backend.server
+configure-deepseek: setup
+	$(PY) -m backend.model_api
+verify: setup
+	cd web && npm ci && npm run build
+	$(PY) scripts/verify_snapshot.py
+	$(PY) -m unittest discover -s backend -t .

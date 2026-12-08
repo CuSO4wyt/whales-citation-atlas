@@ -30,7 +30,7 @@ class Store:
         for location in (data.ROOT / "examples" / "runs", folder):
             for p in location.glob("*.json"):
                 row = json.loads(p.read_text())
-                if row.get("status") in ("running", "queued"):
+                if row.get("status") in ("running", "queued") and not row.get("checkpointed"):
                     row.update(
                         status="failed", error="Server stopped before publication."
                     )
@@ -63,7 +63,6 @@ class Store:
             collection = existing or collection or "vis"
             if collection not in databases:
                 raise ValueError("Unknown paper collection.")
-            db = databases[collection]
             for row in rows:
                 if row.get("request_id") == request_id:
                     return row["run_id"]
@@ -81,7 +80,6 @@ class Store:
             old = next((r for r in reversed(rows) if r["status"] == "succeeded"), None)
             retry = None
             chart_retry = None
-            saved_plan = None
             if retry_of is not None or retry_view_of is not None:
                 if retry_of is not None and retry_view_of is not None:
                     raise ValueError("Specify a single run to retry.")
@@ -95,8 +93,6 @@ class Store:
                     chart_retry = retry
                 elif retry_view_of is not None:
                     raise ValueError("Choose a failed chart with completed query results.")
-                elif retry.get("dataset_version") == data.catalog(collection)["version"]:
-                    saved_plan = retry.get("delegation")
             rid = uuid.uuid4().hex[:16]
             row = dict(
                 run_id=rid,
@@ -114,6 +110,7 @@ class Store:
                 queries={},
                 source="",
                 status="queued",
+                checkpointed=True,
                 error=None,
             )
             if retry:
@@ -122,19 +119,37 @@ class Store:
                 row.update(retry_view_of=chart_retry["run_id"], dataset_version=chart_retry["dataset_version"])
             self.save(row)
 
-            def process():
-                row["status"] = "running"
-                self.save(row)
-                try:
-                    agents.run_job(row, old, db, preview_url, self.save, retry_view=chart_retry, saved_plan=saved_plan)
-                    row["status"] = "succeeded"
-                except Exception as exc:
-                    row.update(status="failed", error=str(exc)[:1100])
-                row["finished_at"] = now()
-                self.save(row)
-
-            threading.Thread(target=process, daemon=True).start()
+            self.start(row, databases, preview_url)
             return rid
+
+    def resume_interrupted(self, databases, preview_url):
+        with self.lock:
+            for row in list(self.rows.values()):
+                if row.get("checkpointed") and row["status"] in ("running", "queued"):
+                    self.start(row, databases, preview_url, resume=True)
+
+    def start(self, row, databases, preview_url, *, resume=False):
+        retry = self.rows.get(row.get("retry_of"))
+        chart_retry = retry if row.get("retry_view_of") else None
+        saved_plan = None
+        if retry and not chart_retry and retry.get("dataset_version") == row["dataset_version"]:
+            saved_plan = retry.get("delegation")
+        old = self.rows.get(row.get("parent_run_id"))
+        db = databases[data.collection_for(row)]
+
+        def process():
+            row["status"] = "running"
+            self.save(row)
+            try:
+                agents.run_job(row, old, db, preview_url, self.save, retry_view=chart_retry,
+                               saved_plan=saved_plan, resume=resume)
+                row["status"] = "succeeded"
+            except Exception as exc:
+                row.update(status="failed", error=str(exc)[:1100])
+            row["finished_at"] = now()
+            self.save(row)
+
+        threading.Thread(target=process, daemon=True).start()
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -232,6 +247,7 @@ def main():
     host.databases = databases
     host.preview_url = f"http://127.0.0.1:{host.server_port}/preview.html"
     print(f"Research Atlas: http://127.0.0.1:{host.server_port}", flush=True)
+    host.store.resume_interrupted(databases, host.preview_url)
     host.serve_forever()
 
 

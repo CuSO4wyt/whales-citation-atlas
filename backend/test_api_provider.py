@@ -1,6 +1,6 @@
 """Exercise the model adapter with an HTTP peer; the test never needs a paid API key."""
 
-import io
+import httpx
 import json
 import os
 import threading
@@ -71,18 +71,24 @@ class ApiProviderTests(unittest.TestCase):
             self.assertEqual(agents.provider(), "deepseek")
             self.assertEqual(agents.model_label(), "deepseek-flash")
 
+    def official_endpoint(self, reply):
+        requests = []
+        def handle(request):
+            requests.append(request)
+            return httpx.Response(200, json=reply)
+        client = httpx.Client(transport=httpx.MockTransport(handle))
+        self.enterContext(patch("backend.model_api.HttpClient", return_value=client))
+        self.enterContext(patch.dict(os.environ, {"ATLAS_PROVIDER": "deepseek", "ATLAS_MODEL": ""}))
+        return requests
+
     def test_deepseek_sends_json_request_to_official_endpoint(self):
-        response = io.BytesIO(json.dumps(completion('{"data":"query"}')).encode())
-        with (
-            patch.dict(os.environ, {"ATLAS_PROVIDER": "deepseek", "ATLAS_MODEL": ""}),
-            patch("backend.model_api.urlopen", return_value=response) as send,
-        ):
-            self.assertEqual(self.ask(), ({"data": "query"}, "served-model"))
-        request = send.call_args.args[0]
-        self.assertEqual(request.full_url, "https://api.deepseek.com/chat/completions")
-        self.assertEqual(request.get_header("Authorization"), "Bearer example-deepseek-token")
-        self.assertEqual(send.call_args.kwargs["timeout"], 2)
-        payload = json.loads(request.data)
+        requests = self.official_endpoint(completion('{"data":"query"}'))
+        self.assertEqual(self.ask(), ({"data":"query"}, "served-model"))
+        request, = requests
+        self.assertEqual(str(request.url), "https://api.deepseek.com/chat/completions")
+        self.assertEqual(request.headers["Authorization"], "Bearer example-deepseek-token")
+        self.assertEqual(request.extensions["timeout"]["read"], 2)
+        payload = json.loads(request.content)
         self.assertEqual(payload["model"], "deepseek-flash")
         self.assertEqual(payload["response_format"], {"type": "json_object"})
 
@@ -94,14 +100,11 @@ class ApiProviderTests(unittest.TestCase):
             "completion_tokens_details": {"reasoning_tokens": 0},
         }
         usage = []
-        with (
-            patch.dict(os.environ, {"ATLAS_PROVIDER": "deepseek"}),
-            patch("backend.model_api.urlopen", return_value=io.BytesIO(json.dumps(reply).encode())) as send,
-            self.assertRaisesRegex(ValueError, "output limit"),
-        ):
+        requests = self.official_endpoint(reply)
+        with self.assertRaisesRegex(ValueError, "output limit"):
             agents.ask("View agent", "Return JSON.", {"question": "test", "catalog": {}}, 2,
                        usage_hook=usage.append)
-        transmitted = json.loads(send.call_args.args[0].data)
+        transmitted = json.loads(requests[0].content)
         self.assertEqual(transmitted["reasoning_effort"], "none")
         self.assertEqual(list(json.loads(transmitted["messages"][1]["content"])), ["catalog", "question"])
         self.assertEqual(usage[0]["prompt_cache_hit_tokens"], 100)
