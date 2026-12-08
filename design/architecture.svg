@@ -1,52 +1,93 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="728" viewBox="0 0 1200 728" role="img"><title>How a question becomes a verifiable view</title><desc>A coordinator delegates to an analysis agent or reuses previous results. A view agent writes and previews code. A follow-up can reuse the rows or repeat the analysis.</desc>
-<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 8,4 0,8" fill="#47716d"/></marker></defs>
-<rect width="1200" height="728" fill="#ffffff"/>
-<text x="48" y="49" font-family="Arial, sans-serif" font-size="18" font-weight="700" fill="#096459" text-anchor="start">CITATION ATLAS   /   SYSTEM DESIGN</text>
-<text x="48" y="106" font-family="Georgia, serif" font-size="41" font-weight="400" fill="#162e37" text-anchor="start">From a question to a verifiable view</text>
-<text x="49" y="148" font-family="Arial, sans-serif" font-size="22" font-weight="400" fill="#39515a" text-anchor="start">A follow-up can change the analysis, or keep its rows and change how they are drawn.</text>
-<path d="M48 176H1152" stroke="#c6d3d3" stroke-width="1.4"/>
-<rect x="48" y="248" width="230" height="135" rx="8" fill="#f1f5f5" stroke="#c6d3d3" stroke-width="1.5"/>
-<text x="65" y="283" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#096459" text-anchor="start">Question</text>
-<text x="65" y="316" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">User request and</text>
-<text x="65" y="341" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">last successful view</text>
-<rect x="334" y="248" width="235" height="135" rx="8" fill="#e9f4f0" stroke="#c6d3d3" stroke-width="1.5"/>
-<text x="351" y="283" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#096459" text-anchor="start">Coordinator</text>
-<text x="351" y="316" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">Selects tools using</text>
-<text x="351" y="341" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">the current context</text>
-<rect x="640" y="248" width="232" height="135" rx="8" fill="#e9f4f0" stroke="#c6d3d3" stroke-width="1.5"/>
-<text x="657" y="283" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#096459" text-anchor="start">Analysis agent</text>
-<text x="657" y="316" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">Inspects columns</text>
-<text x="657" y="341" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">and runs read-only SQL</text>
-<rect x="920" y="248" width="232" height="135" rx="8" fill="#faf1e6" stroke="#c6d3d3" stroke-width="1.5"/>
-<text x="937" y="283" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#85512b" text-anchor="start">Named results</text>
-<text x="937" y="316" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">Rows, schema and</text>
-<text x="937" y="341" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">the SQL that ran</text>
-<path d="M278 314 H329" fill="none" stroke="#47716d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M329.0 314.0 L319.0 318.0 L319.0 310.0 Z" fill="#47716d"/>
-<path d="M569 314 H635" fill="none" stroke="#47716d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M635.0 314.0 L625.0 318.0 L625.0 310.0 Z" fill="#47716d"/>
-<path d="M872 314 H915" fill="none" stroke="#47716d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M915.0 314.0 L905.0 318.0 L905.0 310.0 Z" fill="#47716d"/>
-<text x="643" y="227" font-family="Arial, sans-serif" font-size="18" font-weight="700" fill="#096459" text-anchor="start">If the data must change</text>
-<path d="M1036 383 V455" fill="none" stroke="#47716d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M1036.0 455.0 L1032.0 445.0 L1040.0 445.0 Z" fill="#47716d"/>
-<path d="M450 383 V421 H756 V455" fill="none" stroke="#47716d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6" />
-<path d="M756.0 455.0 L752.0 445.0 L760.0 445.0 Z" fill="#47716d"/>
-<text x="477" y="412" font-family="Arial, sans-serif" font-size="17" font-weight="400" fill="#096459" text-anchor="start">Reuse earlier results</text>
-<rect x="640" y="462" width="512" height="122" rx="8" fill="#e9f4f0" stroke="#c6d3d3" stroke-width="1.5"/>
-<text x="657" y="497" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#096459" text-anchor="start">View agent</text>
-<text x="657" y="530" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">Chooses library primitives, writes the view code</text>
-<text x="657" y="555" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">and previews it in an isolated browser frame.</text>
-<rect x="48" y="462" width="521" height="122" rx="8" fill="#f1f5f5" stroke="#c6d3d3" stroke-width="1.5"/>
-<text x="65" y="497" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#096459" text-anchor="start">Published version</text>
-<text x="65" y="530" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">Inspect the chart, data and code together.</text>
-<text x="65" y="555" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#39515a" text-anchor="start">A follow-up starts from this result.</text>
-<path d="M640 525 H574" fill="none" stroke="#47716d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
-<path d="M574.0 525.0 L584.0 521.0 L584.0 529.0 Z" fill="#47716d"/>
-<path d="M153 462 V389" fill="none" stroke="#47716d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6" />
-<path d="M153.0 389.0 L157.0 399.0 L149.0 399.0 Z" fill="#47716d"/>
-<text x="168" y="434" font-family="Arial, sans-serif" font-size="17" font-weight="400" fill="#096459" text-anchor="start">Follow-up</text>
-<path d="M48 624H1152" stroke="#c6d3d3" stroke-width="1.4"/>
-<text x="48" y="665" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#162e37" text-anchor="start">When a query or view fails</text>
-<text x="48" y="696" font-family="Arial, sans-serif" font-size="19" font-weight="400" fill="#39515a" text-anchor="start">The responsible agent receives the diagnostic for revision. The previous successful version remains available.</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1256" height="487" viewBox="0 0 1256 487" role="img" aria-labelledby="title desc"><title id="title">Citation Atlas: interactive visualization from a question</title><desc id="desc">The coordinator decides whether to run SQL or reuse earlier results. Standard components bind fields, or a view agent writes custom code and revises it after browser checks. A directed chord view shows the selected query row: 275 citations from InfoVis to VAST.</desc>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="#575967"/></marker></defs>
+<g font-family="Arial, Helvetica, sans-serif" fill="#292933">
+<rect x="0" y="0" width="1256" height="487" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<text x="22" y="39" font-size="31" font-weight="700" fill="#292933" text-anchor="start">Citation Atlas</text>
+<path d="M248 15V43" fill="none" stroke="#B8B7C2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="268" y="37" font-size="22" font-weight="400" fill="#515563" text-anchor="start">How do citations flow between the three VIS tracks?</text>
+<text x="1236" y="36" font-size="17" font-weight="400" fill="#515563" text-anchor="end">IEEE VIS · 2013–2020</text>
+<circle cx="33" cy="82" r="12" fill="#FFFFFF" stroke="#575967" stroke-width="1.8"/>
+<text x="33" y="88" font-size="16" font-weight="700" fill="#292933" text-anchor="middle">A</text>
+<text x="55" y="89" font-size="22" font-weight="700" fill="#292933" text-anchor="start">Plan and retrieve</text>
+<circle cx="450" cy="82" r="12" fill="#FFFFFF" stroke="#575967" stroke-width="1.8"/>
+<text x="450" y="88" font-size="16" font-weight="700" fill="#292933" text-anchor="middle">B</text>
+<text x="472" y="89" font-size="22" font-weight="700" fill="#292933" text-anchor="start">Generate and test</text>
+<circle cx="892" cy="82" r="12" fill="#FFFFFF" stroke="#575967" stroke-width="1.8"/>
+<text x="892" y="88" font-size="16" font-weight="700" fill="#292933" text-anchor="middle">C</text>
+<text x="914" y="89" font-size="22" font-weight="700" fill="#292933" text-anchor="start">Inspect a citation flow</text>
+<rect x="18" y="106" width="397" height="305" rx="9" fill="#EEECFB" stroke="none" stroke-width="1"/>
+<rect x="436" y="106" width="421" height="305" rx="9" fill="#EEECFB" stroke="none" stroke-width="1"/>
+<rect x="878" y="106" width="360" height="305" rx="9" fill="#E8F2D3" stroke="none" stroke-width="1"/>
+<path d="M217 186 V204 H126 V220" fill="none" stroke="#575967" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M217 204 H307 V220" fill="none" stroke="#575967" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M126 285 V305 H307 V285" fill="none" stroke="#575967" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M217 305 V324" fill="none" stroke="#575967" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M394 359 H425 V160 H459" fill="none" stroke="#575967" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M425 253 H459" fill="none" stroke="#575967" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<circle cx="425" cy="253" r="3" fill="#575967" stroke="none" stroke-width="1"/>
+<path d="M783 160 H827 V308 H648 V324" fill="none" stroke="#575967" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M783 253 H827" fill="none" stroke="#575967" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="827" cy="253" r="3" fill="#575967" stroke="none" stroke-width="1"/>
+<path d="M833 359 H899" fill="none" stroke="#575967" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="41" y="122" width="352" height="64" rx="5" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="41" y="122" width="352" height="29" rx="5" fill="#FBDF7D" stroke="none" stroke-width="1"/>
+<rect x="41" y="146" width="352" height="5" rx="0" fill="#FBDF7D" stroke="none" stroke-width="1"/>
+<text x="53" y="143" font-size="18" font-weight="700" fill="#292933" text-anchor="start">Coordinator</text>
+<text x="53" y="174" font-size="17" font-weight="400" fill="#515563" text-anchor="start">Choose the data step and chart type.</text>
+<rect x="41" y="220" width="170" height="65" rx="5" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="41" y="220" width="170" height="29" rx="5" fill="#FBDF7D" stroke="none" stroke-width="1"/>
+<rect x="41" y="244" width="170" height="5" rx="0" fill="#FBDF7D" stroke="none" stroke-width="1"/>
+<text x="53" y="241" font-size="18" font-weight="700" fill="#292933" text-anchor="start">Analysis agent</text>
+<text x="53" y="272" font-size="17" font-weight="400" fill="#515563" text-anchor="start">Run read-only SQL.</text>
+<rect x="225" y="220" width="168" height="65" rx="5" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="225" y="220" width="168" height="29" rx="5" fill="#F2F2F5" stroke="none" stroke-width="1"/>
+<rect x="225" y="244" width="168" height="5" rx="0" fill="#F2F2F5" stroke="none" stroke-width="1"/>
+<text x="237" y="241" font-size="18" font-weight="700" fill="#292933" text-anchor="start">Earlier result</text>
+<text x="237" y="272" font-size="17" font-weight="400" fill="#515563" text-anchor="start">Reuse saved rows.</text>
+<rect x="41" y="325" width="352" height="68" rx="5" fill="#FFFFFF" stroke="#D5CEF6" stroke-width="1.4"/>
+<rect x="54" y="338" width="19" height="15" rx="2" fill="none" stroke="#655BC1" stroke-width="1.6"/>
+<path d="M54 343h19 M61 343v10" fill="none" stroke="#655BC1" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="83" y="352" font-size="18" font-weight="700" fill="#292933" text-anchor="start">Query result</text>
+<text x="54" y="378" font-size="17" font-weight="400" fill="#515563" text-anchor="start">9 track pairs with direction and count</text>
+<rect x="460" y="123" width="323" height="70" rx="5" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="460" y="123" width="323" height="29" rx="5" fill="#D5CEF6" stroke="none" stroke-width="1"/>
+<rect x="460" y="147" width="323" height="5" rx="0" fill="#D5CEF6" stroke="none" stroke-width="1"/>
+<text x="472" y="144" font-size="18" font-weight="700" fill="#292933" text-anchor="start">Built-in chart</text>
+<text x="472" y="175" font-size="17" font-weight="400" fill="#515563" text-anchor="start">Bind result fields to a component.</text>
+<rect x="460" y="215" width="323" height="76" rx="5" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="460" y="215" width="323" height="29" rx="5" fill="#FBDF7D" stroke="none" stroke-width="1"/>
+<rect x="460" y="239" width="323" height="5" rx="0" fill="#FBDF7D" stroke="none" stroke-width="1"/>
+<text x="472" y="236" font-size="18" font-weight="700" fill="#292933" text-anchor="start">View agent</text>
+<text x="472" y="267" font-size="17" font-weight="400" fill="#515563" text-anchor="start">Find D3 or Plot functions and write code.</text>
+<rect x="460" y="325" width="373" height="68" rx="5" fill="#FFFFFF" stroke="#D5CEF6" stroke-width="1.4"/>
+<text x="473" y="351" font-size="18" font-weight="700" fill="#292933" text-anchor="start">Browser preview</text>
+<text x="473" y="377" font-size="17" font-weight="400" fill="#515563" text-anchor="start">Check displayed values against query rows.</text>
+<path d="M497 325 V293" fill="none" stroke="#575967" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)" stroke-dasharray="3 4"/>
+<text x="508" y="314" font-size="15" font-weight="400" fill="#515563" text-anchor="start">Revise on failure</text>
+<rect x="897" y="122" width="322" height="270" rx="6" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<text x="911" y="146" font-size="18" font-weight="700" fill="#292933" text-anchor="start">Directed citations by track</text>
+<g transform="translate(1059,243)">
+<path d="M0.5004964756532795,-76.99837338072707A77,77,0,0,1,58.0662547802009,-50.56985323095961Q0,0,71.97525691295807,1.8874300817990344L69.33060385887167,33.50025923129863L46.20640891149918,55.21745897361928Q0,0,0.5004964756532795,-76.99837338072707Z" fill="#655BC1" fill-opacity="0.18" stroke="white" stroke-width=".6"/>
+<path d="M67.84111269521877,-36.42229301231084A77,77,0,0,1,69.00557826733173,-34.16475037214755Q0,0,13.64274073777487,70.69565492420209L13.341090629668939,75.83544884030792L11.3034370678557,71.10718888026038Q0,0,67.84111269521877,-36.42229301231084Z" fill="#655BC1" fill-opacity="0.18" stroke="white" stroke-width=".6"/>
+<path d="M18.394703467762742,74.77054824149063A77,77,0,0,1,15.571758734860229,75.40902021577594Q0,0,64.93453398517843,-31.104763238573394L70.0567841067202,-31.953826071761686L66.05761075959595,-28.642486985834765Q0,0,18.394703467762742,74.77054824149063Z" fill="#99AFBE" fill-opacity="0.18" stroke="white" stroke-width=".6"/>
+<path d="M43.71772192662849,63.38580905491375A77,77,0,0,1,23.558936358359162,73.30741106915987Q0,0,6.9267606237156425,71.66603091606052L-3.853412461240544,76.9035188557946L-14.056032907287676,70.61464394096487Q0,0,43.71772192662849,63.38580905491375Z" fill="#99AFBE" fill-opacity="0.18" stroke="white" stroke-width=".6"/>
+<path d="M22.6039761548773,73.60747422639727A77,77,0,0,1,19.36513888609836,74.52510580953322Q0,0,-70.42489546478618,-14.977786844989476L-74.94737809417963,-17.660422328134857L-69.7029446522088,-18.0416048845749Q0,0,22.6039761548773,73.60747422639727Z" fill="#99AFBE" fill-opacity="0.18" stroke="white" stroke-width=".6"/>
+<path d="M-74.39053517791658,19.875821390401892A77,77,0,0,1,-76.15522404321548,-11.374614319951833Q0,0,66.42437081307811,-27.781341977786028L75.59305927754323,-14.652282725290084L71.99371098935725,0.9516186110519833Q0,0,-74.39053517791658,19.875821390401892Z" fill="#8AA894" fill-opacity="0.18" stroke="white" stroke-width=".6"/>
+<path d="M-76.00092319622127,-12.363643205870876A77,77,0,0,1,-75.51737611109188,-15.037483343162487Q0,0,10.378114522293892,71.24812095039526L9.752670951461425,76.37987568275115L7.857807481104893,71.5699298699523Q0,0,-76.00092319622127,-12.363643205870876Z" fill="#8AA894" fill-opacity="0.18" stroke="white" stroke-width=".6"/>
+<path d="M-21.980281835252732,73.79611920990736A77,77,0,0,1,-74.12587086594792,20.841191625356107Q0,0,-63.960841193783885,-33.060713751877145L-42.84710097073459,-63.9775424536116L-6.220236329555357,-71.73080691031211Q0,0,-21.980281835252732,73.79611920990736Z" fill="#8AA894" fill-opacity="0.18" stroke="white" stroke-width=".6"/>
+<path d="M58.7187378259372,-49.810740088146176A77,77,0,0,1,67.36190372928621,-37.301124995988744Q0,0,-69.46252057901366,-18.94619314823177L-71.92278517422284,-27.497508483180642L-64.38521375196399,-32.226452645519444Q0,0,58.7187378259372,-49.810740088146176Z" fill="#655BC1" fill-opacity="0.93" stroke="white" stroke-width=".6"/>
+<path d="M0,-88A88,88,0,0,1,56.035,67.854L50.941,61.685A80,80,0,0,0,0,-80Z" fill="#655BC1"/>
+<path d="M50.433,72.115A88,88,0,0,1,-17.74,86.193L-16.127,78.358A80,80,0,0,0,45.848,65.559Z" fill="#99AFBE"/>
+<path d="M-24.572,84.5A88,88,0,0,1,-7.032,-87.719L-6.393,-79.744A80,80,0,0,0,-22.338,76.818Z" fill="#8AA894"/>
+</g>
+<text x="1150" y="218" font-size="16" font-weight="700" fill="#655BC1" text-anchor="start">InfoVis</text>
+<text x="961" y="241" font-size="16" font-weight="700" fill="#515563" text-anchor="end">VAST</text>
+<text x="1083" y="350" font-size="16" font-weight="700" fill="#515563" text-anchor="middle">SciVis</text>
+<rect x="905" y="357" width="307" height="29" rx="4" fill="#EEECFB" stroke="none" stroke-width="1"/>
+<circle cx="919" cy="371" r="4.5" fill="#655BC1" stroke="none" stroke-width="1"/>
+<text x="932" y="377" font-size="17" font-weight="700" fill="#292933" text-anchor="start">InfoVis → VAST</text>
+<text x="1200" y="377" font-size="17" font-weight="700" fill="#655BC1" text-anchor="end">275 citations</text>
+<path d="M1095 393 V447 H9 V154 H40" fill="none" stroke="#575967" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)" stroke-dasharray="4 5"/>
+<rect x="403" y="428" width="498" height="36" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<text x="652" y="452" font-size="18" font-weight="400" fill="#515563" text-anchor="middle">A follow-up can reuse these rows or request new ones.</text>
+</g></svg>
