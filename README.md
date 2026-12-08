@@ -43,7 +43,7 @@ Three saved analyses exercise the analyst tools on the VIS collection. The [2015
 
 ![How a question becomes a verifiable view](design/architecture.png)
 
-*Figure 1. Citation Atlas retrieves or reuses data, generates a view, and checks selections against the query results. In the 2013–2020 IEEE VIS collection, the selected ribbon represents 275 citations from InfoVis papers to VAST papers.*
+*Figure 1. The coordinator sets the counting unit. SQLGlot checks counts after joins, and NetworkX supplies PageRank and shortest paths for graph questions. The browser checks selections against the query results. In the 2013–2020 IEEE VIS collection, the selected ribbon represents 275 citations from InfoVis papers to VAST papers.*
 
 The production roles use the same tools for new questions. The example SQL and chart code are published run outputs, accessible through the same interface.
 
