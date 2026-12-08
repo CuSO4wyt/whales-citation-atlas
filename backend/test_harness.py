@@ -15,7 +15,7 @@ from .server import Handler, Store
 
 class HarnessTests(unittest.TestCase):
     def test_coordinator_repairs_invalid_json_or_action(self):
-        good = '{"view_layout":"metric","data":"query","analysis_task":"count rows","view_task":"compare totals","docs_query":"bar"}'
+        good = '{"view_layout":"metric","data":"query","counts":{},"analysis_task":"count rows","view_task":"compare totals","docs_query":"bar"}'
         for broken in ('{"data":"SELECT count(*) FROM works"}', '{"data":'):
             replies = iter([broken, good])
             prompts, events = [], []

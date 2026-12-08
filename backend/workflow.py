@@ -5,7 +5,7 @@ from typing import TypedDict
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
 
-from . import agents, data, info_views
+from . import agents, counts, data, info_views
 from .contracts import SelectionReadout
 
 
@@ -63,7 +63,9 @@ class AnalysisRun:
             "Read works, citations, field definitions and sampling boundary.",
         )
         task = {**self.context, "task": plan["analysis_task"], "view_needs": plan["view_task"]}
-        analyst_prompt = agents.ANALYST
+        count_fields = plan.get("counts", {})
+        task["requested_counts"] = count_fields
+        analyst_prompt = agents.ANALYST + " Use the exact tables, column aliases and units in requested_counts. For papers after a one-to-many join, count DISTINCT work identifiers."
         if readout:
             task["required_readout"] = readout
             analyst_prompt += " Name the SQL result table and readable columns exactly as required_readout specifies."
@@ -95,6 +97,10 @@ class AnalysisRun:
                         datasets, columns = {table: datasets[original]}, {table: columns[original]}
                         if isinstance(display, dict) and display.get("table") == original:
                             display = {**display, "table": table}
+                for table, fields in count_fields.items():
+                    if table not in queries:
+                        raise ValueError("Return the planned count table: " + table)
+                    counts.verify(self.db, queries[table], fields, {"rows": datasets[table], "columns": columns[table]}, data.execute)
                 agents.validate_readout(readout, columns)
                 if component == "histogram":
                     hist_channels = {"lower": "bin_start", "upper": "bin_end", "value": "frequency"}

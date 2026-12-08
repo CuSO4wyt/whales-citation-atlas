@@ -32,10 +32,12 @@ For a single number, Atlas displays the queried value directly. Shared displays 
 
 [Explore directed citation flows locally](http://127.0.0.1:8765/?thread=layout-dec7-flows&run=990b1b23cc984f66). For this additional question the agent generated a directed chord diagram and arrow-shaped ribbons. Each ribbon selects one of nine ordered track pairs. All nine counts matched a separate count from the source CSVs, including 275 InfoVis-to-VAST citations and 551 in the reverse direction. The [saved run](examples/runs/990b1b23cc984f66.json) includes the plan, generated code and retry history.
 
+Three saved analyses exercise the analyst tools on the VIS collection. The [2015 count](examples/runs/400c264a31b5454e.json) distinguishes 127 papers from their 574 author credits. The [PageRank comparison](examples/runs/6323d91a87834618.json) ranks all 1,003 papers before showing the top five and their local citation counts. The [citation path](examples/runs/dbba753f554d4fe6.json) traces a directed link between two named papers.
+
 ## What happens to a question
 
 1. The coordinator reads the question, database catalog and previous successful result. It decides whether the follow-up needs new rows.
-2. The analyst writes SQL. A separate, read-only SQLite worker enforces query and output limits. The result keeps its named data tables and executed queries.
+2. The analyst writes SQL. For requested counts the coordinator names the entity and output column. SQLGlot traces count expressions through direct projections and CTEs. When joins may repeat an entity, the host compares the result with distinct identifiers and asks the analyst to repair a mismatch. A separate, read-only SQLite worker enforces query and output limits. The result keeps its named data tables and executed queries.
 3. For standard components the analyst supplies field bindings for the host to verify and render. A shared Pydantic contract specifies which SQL fields must appear when the reader selects a record, in both standard and custom views. The view agent inspects the returned fields and values, searches installed library APIs, and writes the layout. A browser tries the interactions at desktop and phone widths and checks the readout against the planned fields and actual SQL rows. The view agent can repair just the failing lines and preview the result again using the same data.
 4. The workspace exposes Chart, Data, Query and Source for that version. Run activity shows who called each tool. A later question can reuse a result or calculate a new one. A temporary model-service failure gets one automatic retry of that step. On restart, LangGraph resumes interrupted runs from a local SQLite checkpoint. If the analysis stops before returning rows, **Retry analysis** resumes from the saved plan when available. If drawing fails after the query succeeds, open the failed run to inspect its Data or Query. **Retry chart** redraws those rows with at most one new model call.
 
@@ -54,6 +56,7 @@ IEEE VIS is the default collection. It includes 361 InfoVis, 249 SciVis and 393 
 | [VisPubData](https://www.vispubdata.org/) | VIS conference years, tracks, bylines and citations. |
 | [OpenAlex](https://openalex.org/) | Frozen CC0 bibliographic records and citation edges. |
 | Python / LangGraph / SQLite | Local HTTP API, checkpointed agent workflow, restricted SQL worker. |
+| NetworkX / SQLGlot | Whole-collection PageRank, directed or undirected shortest paths, and SQL count checks. |
 | Pydantic / OpenAI Python SDK | Validate the shared selection contract and send bounded Chat Completions requests to the configured provider. |
 | [DeepSeek API](https://api-docs.deepseek.com/) or another compatible Chat Completions endpoint | Separate model calls for coordination, analysis and chart generation. |
 | [D3](https://d3js.org/) 7.9 / [Observable Plot](https://observablehq.com/plot/) 0.6.17 | Locally bundled visual encodings, layouts and interaction primitives selected by the model. |

@@ -47,6 +47,8 @@ def prepare(state, collection="vis"):
                     f"INSERT INTO {table} VALUES ({','.join('?' for _ in cols)})",
                     ([r[c] if r[c] != "" else None for c in cols] for r in reader),
                 )
+        from .citation_graph import build_ranks
+        build_ranks(conn)
     os.replace(temp, db)
     return db
 
@@ -55,7 +57,12 @@ def catalog(collection="vis"):
     directory, schemas = COLLECTIONS[collection]
     manifest = json.loads((directory / "manifest.json").read_text())
     return {
-        "tables": schemas,
+        "tables": {**schemas, "citation_ranks": "work_id TEXT PRIMARY KEY, pagerank REAL, local_citations INTEGER"},
+        "graph_tools": ("citation_ranks stores NetworkX PageRank (damping 0.85) and in-degree on the entire "
+                        "directed collection, including isolated works. Join works ON works.id=citation_ranks.work_id. "
+                        "SELECT step,work_id,title FROM citation_path('id or exact title','id or exact title','directed') "
+                        "ORDER BY step returns a shortest citation path, including endpoints, starting at step 0. "
+                        "Use 'undirected' only when either direction is requested. An empty result means no path."),
         "version": manifest["dataset"] + " / " + manifest["date_retrieved_utc"],
         "dataset": manifest["dataset"],
         "seed_count": manifest["seed_count"],
@@ -91,6 +98,11 @@ def worker():
     with closing(sqlite3.connect(db, uri=True)) as conn:
         conn.execute("PRAGMA hard_heap_limit=67108864")
         conn.execute("PRAGMA temp_store=MEMORY")
+        sql = sys.stdin.read()
+        paths = set()
+        if "citation_path" in sql.lower():
+            from citation_graph import prepare_paths
+            sql, paths = prepare_paths(conn, sql)
         conn.execute("PRAGMA query_only=ON")
         conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 256_000)
         conn.setlimit(sqlite3.SQLITE_LIMIT_COLUMN, 80)
@@ -112,7 +124,7 @@ def worker():
                 and first.casefold() not in physical_names
                 and not first.casefold().startswith(("sqlite_", "pragma_"))
             )
-            ok |= action == sqlite3.SQLITE_READ and (first in VIS_SCHEMAS or cte_count)
+            ok |= action == sqlite3.SQLITE_READ and (first in VIS_SCHEMAS or first == "citation_ranks" or first in paths or cte_count)
             ok |= action == sqlite3.SQLITE_FUNCTION and second not in (
                 "load_extension",
                 "readfile",
@@ -121,7 +133,7 @@ def worker():
             return sqlite3.SQLITE_OK if ok else sqlite3.SQLITE_DENY
 
         conn.set_authorizer(authorize)
-        cur = conn.execute(sys.stdin.read())
+        cur = conn.execute(sql)
         columns = [d[0] for d in cur.description]
         if len(columns) != len(set(columns)):
             raise ValueError("Give each result column a unique alias.")

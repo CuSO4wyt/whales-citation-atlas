@@ -12,7 +12,7 @@ from unittest.mock import patch
 from . import agents, completion_cache, data
 
 
-PLAN = {"view_layout":"custom", "readout":None, "data": "query", "analysis_task": "Count papers", "view_task": "Show count", "docs_query": "bar"}
+PLAN = {"view_layout":"custom", "readout":None, "data": "query", "counts":{"counts":{"n":"papers"}}, "analysis_task": "Count papers", "view_task": "Show count", "docs_query": "bar"}
 QUERY = {"queries": {"counts": "SELECT count(*) AS n FROM works WHERE is_seed=1"}, "scope": "Seed papers"}
 VIEW = {"interaction_check": {"action":"click","table":"counts","column":"n"}, "title": "Count", "summary": "Seed papers", "source": "function render(root, d) {root.innerHTML='<button data-atlas-probe>Total</button><output data-atlas-readout></output>'; root.firstChild.onclick=()=>root.lastChild.textContent=d.counts[0].n}"}
 
@@ -231,7 +231,7 @@ class CompletionCacheTests(unittest.TestCase):
         self.assertEqual(result["usage"]["api_calls"], 3)
 
     def test_histogram_fixes_inclusive_bounds_in_sql_before_drawing(self):
-        self.replies["Coordinator"] = {**PLAN, "view_layout": "histogram", "readout": {"table": "bins", "columns": ["bin_start", "bin_end", "frequency"]}, "histogram_bins": {"start": 0, "width": 2}}
+        self.replies["Coordinator"] = {**PLAN, "counts": {}, "view_layout": "histogram", "readout": {"table": "bins", "columns": ["bin_start", "bin_end", "frequency"]}, "histogram_bins": {"start": 0, "width": 2}}
         binding = {"component": "histogram", "table": "bins", "title": "Frequency",
                    "channels": {"lower": "bin_start", "upper": "bin_end", "value": "frequency"},
                    "labels": {"bin_start": "From", "bin_end": "To (exclusive)", "frequency": "Count"}}
@@ -244,7 +244,7 @@ class CompletionCacheTests(unittest.TestCase):
         self.assertEqual(result["display"], binding)
 
     def test_single_table_alias_with_all_requested_columns_needs_no_model_repair(self):
-        self.replies["Coordinator"] = {**PLAN, "view_layout": "ranking",
+        self.replies["Coordinator"] = {**PLAN, "counts": {"by_year":{"n":"papers"}}, "view_layout": "ranking",
             "readout": {"table": "by_year", "columns": ["year", "n"]}}
         self.replies["Analyst"] = {"queries": {"annual": "SELECT year, count(*) AS n FROM works GROUP BY year"},
             "display": {"component": "ranking", "title": "Annual count", "table": "annual",
@@ -256,7 +256,7 @@ class CompletionCacheTests(unittest.TestCase):
 
     def test_standard_chart_checks_requested_detail_fields_and_repairs_only_the_binding(self):
         readout = {"table": "years", "columns": ["year", "vast", "total"]}
-        self.replies["Coordinator"] = {**PLAN, "view_layout": "ranking", "readout": readout}
+        self.replies["Coordinator"] = {**PLAN, "counts": {"years":{"total":"papers"}}, "view_layout": "ranking", "readout": readout}
         binding = {"component": "ranking", "table": "years", "title": "VAST by year",
                    "channels": {"category": "year", "value": "vast"}, "labels": {"year": "Year", "vast": "VAST papers"}}
         self.replies["Analyst"] = {"queries": {"years": "SELECT year, SUM(track='VAST') AS vast, COUNT(*) AS total FROM works GROUP BY year"},
@@ -268,6 +268,16 @@ class CompletionCacheTests(unittest.TestCase):
         self.assertEqual(result["display"]["labels"]["total"], "All VIS papers")
         self.assertEqual(self.preview.call_args.kwargs["readout"], readout)
         self.assertTrue(any("total" in e["outcome"] for e in result["events"] if e["tool"] == "validate_view"))
+
+    def test_grain_mismatch_is_returned_to_analyst_before_publication(self):
+        joined = " FROM works w JOIN authorships a ON a.work_id=w.id WHERE w.year=2015"
+        self.replies["Analyst"] = [
+            {"queries": {"counts": "SELECT COUNT(*) AS n" + joined}},
+            {"queries": {"counts": "SELECT COUNT(DISTINCT w.id) AS n" + joined}}]
+        result = self.run_question()
+        self.assertEqual(result["datasets"]["counts"], [{"n": 127}])
+        self.assertTrue(any("Counting joined rows changes the answer" in e["outcome"] for e in result["events"]))
+        self.assertEqual(sum(c["role"] == "Analyst" for c in result["usage"]["calls"]), 2)
 
     def test_key_identity_and_concurrent_publication(self):
         fields = dict(

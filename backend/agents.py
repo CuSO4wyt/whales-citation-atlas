@@ -10,7 +10,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import completion_cache, data, info_views, model_api
+from . import completion_cache, counts, data, info_views, model_api
 from .contracts import SelectionReadout
 
 
@@ -297,9 +297,10 @@ def library_error_context(error):
 
 COORD = """Delegate the computation and presentation. Return a JSON object with these keys:
 data: "query" or "reuse". Reuse only when the previous successful result has all rows and columns needed.
+counts: for new queries, declare requested entity counts as {"result_table":{"count_column":"papers|authors|authorships|citations"}}. Use {} for other measures, including PageRank, percentages and averages. Count distinct authors by the recorded author name. An authorship is a paper-byline position. For the same question about two counts, declare each by its output alias.
 analysis_task: describe the computation and scope. SQL is the analyst's job.
 Decide what comparison, pattern or relationship the user needs to see. Use the requested technique if specified. Select the simplest suitable display given the expected grain, field types and interaction:
-view_layout:
+view_layout: a single string, exactly one of metric, ranking, histogram, heatmap, trend, grouped_bar, scatter, composition, records, custom.
 - metric: answer a question asking for a single number, including a total.
 - ranking: compare categories or rank items by one number using horizontal bars.
 - histogram: show frequencies over equal-width numeric intervals. If the user specifies the first lower bound or bin width, include the numeric values in histogram_bins using start and/or width.
@@ -314,7 +315,7 @@ view_task: describe the design, how it answers the question, what data it requir
 docs_query: for a custom view, suggest installed D3 or Observable Plot API names or technique terms for this design.
 For every chart that lets the reader select a record (standard or custom), return readout: {"table":"result_table","columns":["readable_field",...]} for a selection of one record. Choose SQL aliases for new results or use existing aliases for reused data. The table contains the selectable records, one per mark. Keep the readout to the requested details, including both human-readable endpoints when selecting a directed relation. For a metric, or a custom interaction operating on multiple rows together (such as brushing a range), use null. For every other standard chart, name the table and fields even when no extra details were requested. Include every field specifically requested on selection.
 Keep prior scope for follow-ups and preserve endpoints and direction for layout-only changes. Scope counts to seed papers unless context is requested. Do not invent findings."""
-ANALYST = """You can request catalog or query. Catalog is already provided. Return {"queries":{"descriptive_name":"one SQLite SELECT or WITH ... SELECT per result",...}}. The host executes them and returns errors for repair. Compute in SQL, use clear aliases, provide all columns and keys needed for the requested view. Include labels/meaning useful to readers. For relations include stable endpoint IDs and relevant node labels/categories. Do not invent data. Include every relevant row within limits; if subsetting explain your selection in 'scope'. Also return {"scope":"short description of the actual selected data"} within the same object."""
+ANALYST = """You can request catalog or query. Catalog is already provided. Return {"queries":{"descriptive_name":"one SQLite SELECT or WITH ... SELECT per result",...}}. The host executes them and returns errors for repair. Compute in SQL, use clear aliases, provide all columns and keys needed for the requested view. Include labels/meaning useful to readers. For relations include stable endpoint IDs and relevant node labels/categories. Do not invent data. For PageRank or comparisons with local in-degree, use citation_ranks joined to works; ranks cover the full collection before any top-N selection. For shortest paths, use the citation_path table function in graph_tools and preserve step order. Use these tools when the question asks for the algorithm. Include every relevant row within limits; if subsetting explain your selection in 'scope'. Also return {"scope":"short description of the actual selected data"} within the same object."""
 VIEW = """Create an original interactive view for this specific request. Return one JSON object with four top-level fields in this order: interaction_check, title, summary, source. Write the check before the JavaScript. A nonempty result requires interaction_check with action, table, where and displayed columns or a grouped count. Use a short descriptive title, a brief summary grounded in the actual scope and a JavaScript function render(root, datasets, {d3, Plot, selectRows, networkEdges, fitPoints}). The supplied previews are abbreviated but datasets[name] contains ALL rows. Use installed D3 7.9 and/or Observable Plot 0.6.17. Use the supplied libraries, helpers, data and browser DOM. Use no network, imports, eval or external dependencies. Size the view to the actual container and keep labels legible at a 390px viewport. Use adequate bottom and side margins; aim for 420px high or less; the container is white. Treat titles as text. Make at least one meaningful, discoverable pointer or keyboard interaction. Titles and explanatory captions live outside the view, so avoid duplicate headings. Implement the requested algorithm in the generated code. Make selected counts and labels agree with the underlying rows and their direction. Keep layout and handlers bounded and clean up any simulation. Numeric fields are JSON numbers. For a change request reuse the previous view where helpful. If table contains zero rows render a visible empty-state explanation. Never emulate a chart using a screenshot. Keep code concise. If there are many labels, show a short label or legend by default and full text on interaction."""
 
 
@@ -360,7 +361,9 @@ def plan_request(call, log, context, reject=None):
             if plan.get("data") not in ("query", "reuse"):
                 raise ValueError("The data field must contain exactly query or reuse.")
             if plan.get("view_layout") not in ("custom", *info_views.CHANNELS):
-                raise ValueError("Choose a standard display or custom.")
+                raise ValueError(f"view_layout must be one string from {list(info_views.CHANNELS) + ['custom']}. Received {plan.get('view_layout')!r}.")
+            if plan["data"] == "query":
+                plan["counts"] = counts.counter_plan(plan.get("counts"))
             layout = plan["view_layout"]
             if layout != "metric" and "readout" not in plan:
                 raise ValueError("Specify what selecting a record should show.")

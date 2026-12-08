@@ -20,7 +20,7 @@ class LocalModel(BaseHTTPRequestHandler):
         role = request["messages"][0]["content"].split(" in Research Atlas")[0].split("You are the ")[1]
         self.server.calls.append(role)
         if role == "Coordinator":
-            reply = {"data": "query", "view_layout": "metric", "analysis_task": "Count 2015 papers",
+            reply = {"data": "query", "counts":{"counts":{"n":"papers"}}, "view_layout": "metric", "analysis_task": "Count 2015 papers",
                      "view_task": "Show the total"}
         elif role == "Analyst":
             reply = {"queries": {"counts": "SELECT count(*) AS n FROM works WHERE year=2015"},
