@@ -1,10 +1,11 @@
-"""Server-side Chat Completions client and local DeepSeek key setup."""
+"""Local model settings and the server-side Chat Completions client."""
 
 import getpass
 import json
 import os
 import tempfile
 import time
+from dataclasses import asdict, dataclass, field
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -54,15 +55,104 @@ def deepseek_key():
             key = key_path().read_text().strip()
         except FileNotFoundError:
             pass
-    if not key:
-        raise RuntimeError(
-            "Configure your DeepSeek API key with make configure-deepseek, "
-            "or set DEEPSEEK_API_KEY before starting Atlas."
-        )
     return key
 
 
-def chat_completion(provider, model, system, payload, timeout, *, role=None, usage_hook=None):
+DEEPSEEK_URL = "https://api.deepseek.com"
+DEFAULT_MODELS = {"deepseek": "deepseek-flash", "api": "", "codex": "gpt-6.2-sol", "claude": "CLI configured model"}
+
+
+@dataclass(frozen=True)
+class Connection:
+    provider: str
+    model: str
+    base_url: str
+    api_key: str = field(default="", repr=False)
+
+    def public(self):
+        return {"provider": self.provider, "model": self.model, "base_url": self.base_url,
+                "has_key": bool(self.api_key)}
+
+
+def endpoint(base):
+    parts = urlsplit(base)
+    if (parts.scheme not in ("http", "https") or not parts.hostname or parts.username is not None
+            or parts.query or parts.fragment or any(ch.isspace() for ch in base)):
+        raise ValueError("Enter the API base URL, including its version path if required.")
+    try:
+        parts.port
+    except ValueError:
+        raise ValueError("Enter a valid port in the base URL.") from None
+    if parts.path.rstrip("/").endswith("/chat/completions"):
+        raise ValueError("Use the API base URL without /chat/completions.")
+    return base.rstrip("/")
+
+
+def inherited_key(provider, base):
+    if provider == "deepseek":
+        return deepseek_key()
+    if provider == "api" and base and base == os.getenv("ATLAS_BASE_URL", "").strip().rstrip("/"):
+        return os.getenv("ATLAS_API_KEY", "").strip()
+    return ""
+
+
+def startup_connection():
+    provider = os.getenv("ATLAS_PROVIDER", "deepseek").strip().lower()
+    if provider not in DEFAULT_MODELS:
+        raise ValueError("ATLAS_PROVIDER must be deepseek, api, codex or claude.")
+    model = os.getenv("ATLAS_MODEL", "").strip() or DEFAULT_MODELS[provider]
+    base = DEEPSEEK_URL if provider == "deepseek" else ""
+    if provider == "api" and os.getenv("ATLAS_BASE_URL", "").strip():
+        base = endpoint(os.environ["ATLAS_BASE_URL"].strip())
+    return Connection(provider, model, base, inherited_key(provider, base))
+
+
+def saved_connection(folder):
+    try:
+        raw = (folder / "model-api.json").read_text()
+    except FileNotFoundError:
+        return None
+    return Connection(**json.loads(raw))
+
+
+def effective_connection(saved):
+    if saved is None:
+        return startup_connection()
+    return Connection(saved.provider, saved.model, saved.base_url,
+                      saved.api_key or inherited_key(saved.provider, saved.base_url))
+
+
+def update_connection(folder, values):
+    path = folder / "model-api.json"
+    provider = values.get("provider")
+    if provider == "startup":
+        path.unlink(missing_ok=True)
+        return
+    if provider not in ("deepseek", "api"):
+        raise ValueError("Choose DeepSeek or an OpenAI-compatible API.")
+    model = values.get("model", "").strip()
+    if not model:
+        raise ValueError("Enter the model ID from your provider.")
+    base = DEEPSEEK_URL if provider == "deepseek" else endpoint(values.get("base_url", "").strip())
+    saved = saved_connection(folder)
+    key = values.get("api_key", "").strip()
+    if key and (not key.isascii() or not key.isprintable() or any(ch.isspace() for ch in key)):
+        raise ValueError("The API key contains spaces or invalid characters.")
+    if "api_key" not in values and saved and (provider, base) == (saved.provider, saved.base_url):
+        key = saved.api_key
+    settings = Connection(provider, model, base, key)
+    if provider == "deepseek" and not effective_connection(settings).api_key:
+        raise ValueError("Enter your DeepSeek API key.")
+    with tempfile.NamedTemporaryFile(mode="w", dir=folder, delete=False) as temp:
+        json.dump(asdict(settings), temp)
+    os.replace(temp.name, path)
+
+
+def chat_completion(connection, system, payload, timeout, *, role=None, usage_hook=None):
+    provider, model, key = connection.provider, connection.model, connection.api_key
+    if not model:
+        raise ValueError("Enter a model ID in Model API settings or set ATLAS_MODEL.")
+    base = endpoint(connection.base_url)
     # An unchanged catalog should precede the variable question in the provider's prefix cache.
     if "catalog" in payload:
         payload = {"catalog": payload["catalog"], **payload}
@@ -75,22 +165,13 @@ def chat_completion(provider, model, system, payload, timeout, *, role=None, usa
         "stream": False,
     }
     if provider == "deepseek":
-        base = "https://api.deepseek.com"
-        key = deepseek_key()
+        if not key:
+            raise RuntimeError("Open Model API settings to enter your DeepSeek API key.")
         body.update(
             response_format={"type": "json_object"},
             reasoning_effort="none" if role == "View agent" else "low",
             max_tokens=8192,
         )
-    else:
-        base = os.environ.get("ATLAS_BASE_URL", "").strip().rstrip("/")
-        parts = urlsplit(base)
-        if (parts.scheme not in ("http", "https") or not parts.hostname
-                or parts.query or parts.fragment or parts.username is not None):
-            raise RuntimeError(
-                "Set ATLAS_BASE_URL to the API base URL, including its version path if required."
-            )
-        key = os.environ.get("ATLAS_API_KEY", "").strip()
     # Atlas owns the per-run call budget; every resend must appear in its usage log.
     headers = {} if key else {"Authorization": Omit()}
     try:

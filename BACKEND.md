@@ -10,6 +10,10 @@ Open **http://127.0.0.1:8765**. Saved examples work offline. A new question or f
 
 ## Model provider
 
+In the workspace, open **Model API**. Select DeepSeek or a service that implements Chat Completions. For a compatible service, enter the API base URL (including any version prefix), its model ID and optionally a key. Save applies to new analyses. Saving does not call the provider. A running analysis keeps the connection it started with.
+
+The local backend keeps these settings in `model-api.json` inside the server state directory (default `.atlas/`), readable only by your OS account. The browser receives only an indication of whether a key is available. Leaving the field blank keeps the key for the same provider and URL. Switching endpoints requires that endpoint’s own key if it uses authentication. **Restore startup settings** removes the saved override and selects the environment or CLI configuration below.
+
 **DeepSeek** is the default. Run `make configure-deepseek` and enter your key at the hidden terminal prompt. Atlas stores it locally in `~/.config/citation-atlas/deepseek-api-key`. The next request picks up the saved key, even if the server is already running. You can instead set `DEEPSEEK_API_KEY` in the server environment. The default model is `deepseek-flash`. To use another available DeepSeek model, set `ATLAS_MODEL` before starting the server. [DeepSeek API documentation](https://api-docs.deepseek.com/)
 
 **Other Chat Completions APIs.** Set `ATLAS_PROVIDER=api`, `ATLAS_BASE_URL` to your provider's API base (include `/v1` if required), and `ATLAS_MODEL` to its model ID. Atlas appends `/chat/completions` to the base. If the service requires authentication, set `ATLAS_API_KEY` for that endpoint. Export the variables in the shell that starts the server.

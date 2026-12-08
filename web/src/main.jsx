@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { mountView } from "./render.js";
 import "./style.css";
 import CollectionBrowser from "./CollectionBrowser";
+import ModelSettings from "./ModelSettings";
 import nju from "../../data/manifest.json";
 import vis from "../../data/ieee-vis/manifest.json";
 
@@ -546,6 +547,7 @@ function App() {
           <span>Citation Atlas</span>
         </a>
         <div className="header-actions">
+          {!offline && <ModelSettings request={json} />}
           <button onClick={newSession}>
             <Icon name="plus" size={16} />
             New session

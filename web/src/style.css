@@ -18,8 +18,8 @@ a { color: var(--blue); }
 :focus-visible { outline: 2px solid #3976a5; outline-offset: 2px; }
 .appbar { height: 47px; display: flex; align-items: center; justify-content: space-between; padding: 0 21px; background: #263745; color: #fff; border-bottom: 3px solid #6d95b1; }
 .brand { color: #fff; font-size: 20px; font-weight: 600; letter-spacing: -.45px; text-decoration: none; }
-.header-actions button { color: #f7f9fa; display: flex; align-items: center; gap: 5px; padding: 4px 8px; border: 1px solid #75848f; border-radius: 2px; font-size: 12px; }
-.header-actions button:hover { background: #394d5c; }
+.header-actions > button { color: #f7f9fa; display: flex; align-items: center; gap: 5px; padding: 4px 8px; border: 1px solid #75848f; border-radius: 2px; font-size: 12px; }
+.header-actions > button:hover { background: #394d5c; }
 .layout { display: grid; grid-template-columns: 232px minmax(0,1fr); min-height: calc(100vh - 47px); }
 aside { background: var(--paper); border-right: 1px solid var(--line); }
 .data-scope { padding: 19px 16px 12px; }
@@ -148,3 +148,21 @@ pre { background: #f1f4f6; padding: 12px; font: 12px/1.5 ui-monospace, monospace
   .activity li { display: block; }
   .activity li strong { margin-right: 5px; }
 }
+
+
+.header-actions { display: flex; align-items: center; gap: 8px; }
+.model-settings { width: min(26rem, calc(100vw - 28px)); max-height: 90vh; padding: 22px;
+  color: var(--ink); border: 1px solid #aebac3; border-radius: 8px; box-shadow: 0 8px 36px #23354329; }
+.model-settings::backdrop { background: #1b2d3c59; }
+.model-settings form, .model-settings label { display: grid; }
+.model-settings form { gap: 14px; }
+.model-settings label { gap: 4px; font-size: 13px; font-weight: 600; }
+.model-settings input, .model-settings select { width: 100%; min-width: 0; padding: 7px 8px;
+  border: 1px solid #aeb9c2; border-radius: 3px; font-weight: 400; background: white; }
+.model-settings p { margin: 0; }
+.settings-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.settings-actions button { padding: 6px 10px; border: 1px solid var(--line); border-radius: 3px; }
+.settings-actions .apply { color: white; background: #2e526c; }
+.settings-actions .restore { color: var(--blue); margin-right: auto; padding-inline: 0; border: 0; }
+.settings-notice { position: absolute; z-index: 2; right: 16px; top: 51px; color: var(--ink);
+  background: white; padding: 7px 11px; border: 1px solid var(--line); border-radius: 3px; }

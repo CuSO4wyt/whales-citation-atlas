@@ -27,7 +27,7 @@ class CompletionCacheTests(unittest.TestCase):
         }))
         self.replies = {"Coordinator": PLAN, "Analyst": QUERY, "View agent": VIEW}
 
-        def reply(provider, model, instructions, payload, timeout, *, role, usage_hook):
+        def reply(connection, instructions, payload, timeout, *, role, usage_hook):
             usage_hook({"total_tokens": 30})
             response = self.replies[role]
             if isinstance(response, list):

@@ -3,9 +3,11 @@
 import httpx
 import json
 import os
+import tempfile
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from unittest.mock import patch
 
 from . import agents, model_api
@@ -68,8 +70,8 @@ class ApiProviderTests(unittest.TestCase):
 
     def test_deepseek_is_default(self):
         with patch.dict(os.environ, {}, clear=True):
-            self.assertEqual(agents.provider(), "deepseek")
-            self.assertEqual(agents.model_label(), "deepseek-flash")
+            config = model_api.startup_connection()
+            self.assertEqual((config.provider, config.model), ("deepseek", "deepseek-flash"))
 
     def official_endpoint(self, reply):
         requests = []
@@ -80,6 +82,39 @@ class ApiProviderTests(unittest.TestCase):
         self.enterContext(patch("backend.model_api.HttpClient", return_value=client))
         self.enterContext(patch.dict(os.environ, {"ATLAS_PROVIDER": "deepseek", "ATLAS_MODEL": ""}))
         return requests
+
+    def test_saved_api_drives_requests_and_keeps_keys_with_the_endpoint(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        base = f"http://127.0.0.1:{self.peer.server_port}"
+        first = {"provider": "api", "model": "custom-one", "base_url": base + "/first"}
+        model_api.update_connection(folder, {**first, "api_key": "test-key-one"})
+        connection = model_api.effective_connection(model_api.saved_connection(folder))
+        self.assertEqual((folder / "model-api.json").stat().st_mode & 0o777, 0o600)
+        self.assertNotIn("test-key-one", json.dumps(connection.public()))
+        model_api.update_connection(folder, {**first, "model": "custom-two"})
+        second = model_api.effective_connection(model_api.saved_connection(folder))
+        model_api.update_connection(folder, {**first, "base_url": base + "/second"})
+        third = model_api.effective_connection(model_api.saved_connection(folder))
+        for config in [connection, second, third]:
+            agents.ask("Coordinator", "Return JSON.", {}, 2, connection=config)
+        self.assertEqual([(path, auth, b["model"]) for path, auth, b in self.peer.calls], [
+            ("/first/chat/completions", "Bearer test-key-one", "custom-one"),
+            ("/first/chat/completions", "Bearer test-key-one", "custom-two"),
+            ("/second/chat/completions", None, "custom-one"),
+        ])
+        model_api.update_connection(folder, {"provider": "startup"})
+        self.assertIsNone(model_api.saved_connection(folder))
+        self.assertEqual(model_api.effective_connection(None).model, "requested-model")
+
+    def test_invalid_edits_leave_the_saved_connection_intact(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        config = {"provider": "api", "model": "demo", "base_url": "http://localhost:8000/v1"}
+        model_api.update_connection(folder, config)
+        for edit in [{"model": ""}, {"base_url": "bad"}, {"base_url": "http://localhost/v1/chat/completions"},
+                     {"api_key": "invalid test key"}]:
+            with self.subTest(edit=edit), self.assertRaises(ValueError):
+                model_api.update_connection(folder, {**config, **edit})
+        self.assertEqual(model_api.saved_connection(folder).base_url, config["base_url"])
 
     def test_deepseek_sends_json_request_to_official_endpoint(self):
         requests = self.official_endpoint(completion('{"data":"query"}'))

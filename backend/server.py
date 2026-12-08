@@ -12,7 +12,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import agents, data
+from . import agents, data, model_api
 
 NAME = r"[a-zA-Z0-9_-]{1,80}"
 
@@ -163,9 +163,25 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def model_settings(self, changes=None):
+        if not re.fullmatch(r"(?:localhost|127\.0\.0\.1)(?::[0-9]+)?", self.headers.get("Host", "")):
+            return self.result(403, {"error": "Open Model API settings in the local workspace."})
+        folder = self.server.store.folder.parent
+        with self.server.store.lock:
+            if changes is not None:
+                model_api.update_connection(folder, changes)
+            saved = model_api.saved_connection(folder)
+            try:
+                current = model_api.effective_connection(saved).public()
+            except ValueError as exc:
+                current = {"provider": "api", "model": "", "base_url": "", "has_key": False, "error": str(exc)}
+            self.result(200, {**current, "saved": saved is not None,
+                              "default_model": model_api.DEFAULT_MODELS["deepseek"]})
+
     def do_POST(self):
-        route = re.fullmatch(f"/api/threads/({NAME})/runs", urlsplit(self.path).path)
-        if not route:
+        path = urlsplit(self.path).path
+        route = re.fullmatch(f"/api/threads/({NAME})/runs", path)
+        if path != "/api/model-settings" and not route:
             return self.result(404, {"error": "Unknown endpoint."})
         try:
             origin = self.headers.get("Origin")
@@ -178,6 +194,10 @@ class Handler(SimpleHTTPRequestHandler):
             ):
                 raise ValueError("Expected a small JSON request.")
             req = json.loads(self.rfile.read(size))
+            if path == "/api/model-settings":
+                if not isinstance(req, dict):
+                    raise ValueError("Expected model settings.")
+                return self.model_settings(req)
             question = req["question"].strip()
             request_id = req["request_id"]
             if not 0 < len(question) <= 5000 or not re.fullmatch(NAME, request_id):
@@ -193,6 +213,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path
+        if path == "/api/model-settings":
+            return self.model_settings()
         if path == "/api/catalog":
             collection = parse_qs(urlsplit(self.path).query).get("collection", ["vis"])[0]
             if collection not in data.COLLECTIONS:

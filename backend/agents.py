@@ -14,23 +14,6 @@ from . import completion_cache, counts, data, info_views, model_api
 from .contracts import SelectionReadout
 
 
-def provider():
-    name = os.getenv("ATLAS_PROVIDER", "deepseek").strip().lower()
-    if name not in {"deepseek", "api", "codex", "claude"}:
-        raise RuntimeError("ATLAS_PROVIDER must be deepseek, api, codex or claude.")
-    return name
-
-
-def model_label():
-    name = provider()
-    configured = os.getenv("ATLAS_MODEL", "").strip()
-    if configured:
-        return configured
-    if name == "api":
-        raise RuntimeError("Set ATLAS_MODEL to the model name supplied by your API provider.")
-    return {"deepseek": "deepseek-flash", "codex": "gpt-6.2-sol", "claude": "CLI configured model"}[name]
-
-
 def decode(text):
     text = text.strip()
     if text.startswith("```"):
@@ -64,13 +47,13 @@ def system_instruction(role, prompt):
     )
 
 
-def ask(role, prompt, payload, timeout, *, usage_hook=None):
+def ask(role, prompt, payload, timeout, *, connection=None, usage_hook=None):
     instruction = system_instruction(role, prompt)
-    name = provider()
-    model = model_label()
+    connection = connection or model_api.startup_connection()
+    name, model = connection.provider, connection.model
     if name in {"deepseek", "api"}:
         content, actual_model = model_api.chat_completion(
-            name, model, instruction, payload, timeout, role=role, usage_hook=usage_hook
+            connection, instruction, payload, timeout, role=role, usage_hook=usage_hook
         )
         return decode(content), actual_model
     body = instruction + "\nInput JSON:\n" + json.dumps(payload, ensure_ascii=False)
@@ -439,10 +422,14 @@ class RunModels:
         until = record.setdefault("deadline_at", time.time() + int(os.getenv("ATLAS_RUN_TIMEOUT", "1200")))
         self.deadline = time.monotonic() + until - time.time()
         self.usage = record.setdefault("usage", {"api_calls": 0, "local_cache_hits": 0, "calls": []})
-        self.provider_name = provider()
-        self.requested_model = model_label()
+        self.connection = model_api.effective_connection(model_api.saved_connection(db.parent))
+        self.provider_name = self.connection.provider
+        self.requested_model = self.connection.model
         self.paid_api = self.provider_name in {"deepseek", "api"}
-        self.base = os.getenv("ATLAS_BASE_URL", "").strip().rstrip("/") if self.provider_name == "api" else ""
+        self.base = self.connection.base_url if self.provider_name == "api" else ""
+        identity = {"provider": self.provider_name, "model": self.requested_model, "base_url": self.base}
+        if record.setdefault("model_connection", identity) != identity:
+            raise RuntimeError("Model settings changed while this run was stopped. Retry the analysis with the current settings.")
         self.data_context = {
             "dataset_version": record.get("dataset_version"),
             "previous_datasets": old.get("datasets") if old else None,
@@ -492,7 +479,8 @@ class RunModels:
             timeout = max(1, min(int(remaining), int(os.getenv(timeout_name, default_seconds))))
             try:
                 response, actual_model = ask(
-                    role, prompt, payload, timeout, usage_hook=detail.update if self.paid_api else None,
+                    role, prompt, payload, timeout, connection=self.connection,
+                    usage_hook=detail.update if self.paid_api else None,
                 )
                 break
             except model_api.TemporaryModelError as exc:

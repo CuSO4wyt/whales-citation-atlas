@@ -6,14 +6,13 @@ Explore 1,003 IEEE VIS papers and 3,942 citations across InfoVis, SciVis and VAS
 
 ## Run the workspace
 
-Install Python 3.11+, Node 22.12+ with npm, and Google Chrome or Chromium. For live questions, create a DeepSeek API key and enter it when prompted by the first command. If you already export `DEEPSEEK_API_KEY`, or only want to browse saved examples, start with the second command. [Get a DeepSeek API key](https://platform.deepseek.com/api_keys)
+Install Python 3.11+, Node 22.12+ with npm, and Google Chrome or Chromium.
 
 ```sh
-make configure-deepseek
 make start
 ```
 
-If your system’s `python3` is older than 3.11, use `make start PYTHON=python3.11`. Open **http://127.0.0.1:8765**. Ask a question to use DeepSeek, or select **Saved examples** to inspect a recorded run offline. The backend calls the model directly and runs queries and charts on your machine. You can also use another Chat Completions API or an existing Codex or Claude Code login. [Provider settings](BACKEND.md#model-provider)
+Open **http://127.0.0.1:8765**. For live questions, choose **Model API** in the top bar. Select **DeepSeek**, or choose **OpenAI-compatible API** and enter the base URL, model ID and API key for your service. Local endpoints can run without a key. Click **Save** and ask a question. **Saved examples** work offline. Existing environment settings and Codex or Claude Code logins are also supported. [Provider settings](BACKEND.md#model-provider)
 
 ## Try the VIS collection
 
